@@ -415,6 +415,9 @@ input, b, em, i, span { font-synthesis: none; }
 /* 획이 가는 15px 글자의 숫자를 1px 굵게 */
 #hud-stage, #hud-gold, #hud-score, .power b, .bp b, #battle-time, .si-reward { text-shadow: 1px 0 currentColor; } #hud-stage small, #hud-stage .boss-tag { text-shadow: none; }
 @media (min-resolution: 2dppx) { button, #modal-box p, #result-text, .panel-head h3, #battle-title { text-shadow: .5px 0 currentColor; } }
+/* 온라인 랭킹 탭 */
+.rk-tabs { display: flex; gap: 4px; margin-bottom: 8px; } .rk-tabs button { flex: 1; padding: 8px 2px; border-radius: 0; font-size: 12px; font-family: var(--f12); opacity: .65; } .rk-tabs button.on { opacity: 1; border-color: var(--gold); color: var(--gold); }
+.ranks { position: relative; min-height: 60px; }
 </style>
 </head>
 <body>
@@ -807,6 +810,9 @@ root.PIXELTEXT = { art };
     will:   { icon: '🧠', name: '강철 의지', desc: '적에게 거는 CC 시간 -50%', ccTaken: 0.5 },
     regen:  { icon: '🌿', name: '재생',      desc: '적이 매초 체력 1.2% 회복', regen: 0.012 }
   },
+
+  // ---------------- 온라인 랭킹 (비우면 꺼짐. 공개용 키만 넣을 것) ----------------
+  online: { url: 'https://mpqslfsuuvrrbwlvfwgq.supabase.co', key: 'sb_publishable_Xhr8Dl0TVs_KlztMc8_XSA_gOvMAAHS' },
 
   // ---------------- 지역 (10스테이지마다 배경 변화) ----------------
   biomes: [
@@ -2841,11 +2847,79 @@ root.SLOTFX = { play, stop, step: (dt) => fx && step(dt), active: () => !!fx, du
 </script>
 <script>
 // =====================================================================
+//  온라인 랭킹 (Supabase). 서버 쪽 규칙은 online_setup.sql
+//  서버에 못 올린 기록은 기기에 보관했다가 다음에 자동으로 올림
+// =====================================================================
+(function (root) {
+'use strict';
+const D = root.GAME_DATA, C = D.online || {}, GAP = 31000;
+const K = { queue: 'slot-summoner-queue', cid: 'slot-summoner-cid' };
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장 불가 환경 */ } },
+};
+let cidMem = null;
+function cid() {                                  // 기기 구분용 무작위 번호 (개인정보 아님)
+  cidMem = cidMem || ls.get(K.cid, null);
+  if (!cidMem) { cidMem = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join(''); ls.set(K.cid, cidMem); }
+  return cidMem;
+}
+const BAD = /(시발|씨발|씨빨|병신|븅신|개새|개색|좆|존나|졸라|미친놈|미친년|니미|느금|애미|애비|섹스|fuck|shit|bitch|sex|porn|nigg)/;
+const clean = (s) => String(s || '').trim().replace(/\s+/g, ' ');
+function checkName(raw) {                         // 문제가 있으면 안내 문구, 없으면 ''
+  const n = clean(raw);
+  if (n.length < 2 || n.length > 10) return '이름은 2~10자로 적어 주세요.';
+  if (!/^[0-9A-Za-z가-힣_ ]+$/.test(n)) return '이름에는 한글, 영문, 숫자만 쓸 수 있습니다.';
+  return BAD.test(n.replace(/ /g, '').toLowerCase()) ? '사용할 수 없는 이름입니다.' : '';
+}
+const pack = (army) => army.slice(0, 10).map((u) => `${u.type}:${u.lv}:${u.jobs.join('.')}`).join(',');
+const unpack = (s) => String(s || '').split(',').map((x) => x.split(':')).filter(([t]) => Object.prototype.hasOwnProperty.call(D.monsters, t)).slice(0, 10)
+  .map(([type, lv, js]) => ({ type, lv: Math.max(1, Math.min(D.config.maxLevel, parseInt(lv, 10) || 1)), jobs: (js || '').split('.').filter((j) => D.jobs[type].some((q) => q.id === j)).slice(0, 5) }));
+
+async function rpc(fn, body) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch(`${C.url}/rest/v1/rpc/${fn}`, { method: 'POST', signal: ctl.signal, headers: { apikey: C.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => null);
+    if (r.ok) return j;
+    throw new Error(r.status === 404 || (j && /^PGRST20/.test(j.code)) ? 'setup' : 'net');
+  } catch (e) { throw new Error(e.message === 'setup' ? 'setup' : 'net'); } finally { clearTimeout(t); }
+}
+let running = null, timer = 0;
+async function drain() {                          // 보관한 기록을 차례로 올림. 마지막 결과를 돌려줌
+  let last = 'ok';
+  for (;;) {
+    const q = ls.get(K.queue, []); if (!q.length) return last;
+    let r; try { r = await rpc('slot_submit', q[0]); } catch (e) { r = e.message; }
+    if (r === 'net' || r === 'setup') return r;   // 다음 접속 때 다시
+    if (r === 'too_fast') { clearTimeout(timer); timer = setTimeout(flush, GAP); return r; }
+    ls.set(K.queue, ls.get(K.queue, []).filter((x) => x.p_run !== q[0].p_run)); last = r;
+    if (ls.get(K.queue, []).length) { clearTimeout(timer); timer = setTimeout(flush, GAP); return last; }
+  }
+}
+function flush() { if (!C.url) return Promise.resolve('off'); if (!running) running = drain().finally(() => { running = null; }); return running; }
+// 결과: ok | dup | too_fast | net | setup | invalid | bad_name
+async function submit(rec, run) {
+  if (running) await running;
+  const e = { p_name: clean(rec.name), p_cleared: rec.cleared, p_score: Math.round(rec.score), p_army: pack(rec.army), p_run: run, p_client: cid() };
+  ls.set(K.queue, [e, ...ls.get(K.queue, []).filter((x) => x.p_run !== run)].slice(0, 10));
+  return flush();
+}
+async function top(days) {
+  const l = await rpc('slot_top', { p_days: days, p_client: cid() });
+  return (Array.isArray(l) ? l : []).map((r) => ({ pos: +r.pos, name: String(r.nickname), cleared: +r.cleared, score: +r.score, army: unpack(r.army), date: new Date(r.created_at).toLocaleDateString('ko-KR'), me: !!r.me }));
+}
+root.ONLINE = { enabled: !!C.url, submit, top, flush, checkName, pending: () => ls.get(K.queue, []).length, _test: { pack, unpack } };
+if (C.url) { root.addEventListener('online', flush); flush(); }
+})(window);
+</script>
+<script>
+// =====================================================================
 //  슬롯 소환술사 - 화면과 진행 (슬롯, 군단, 강화소, 랭킹)
 // =====================================================================
 (() => {
 'use strict';
-const D = window.GAME_DATA, C = D.config, E = D.economy, K = window.CORE, SP = window.SPRITES, V = window.VIEW, A = window.AUDIO, CAB = window.CABINET;
+const D = window.GAME_DATA, C = D.config, E = D.economy, K = window.CORE, SP = window.SPRITES, V = window.VIEW, A = window.AUDIO, CAB = window.CABINET, ON = window.ONLINE;
 const { evoIndex, jobsOf, unitName, skillsOf, scaleSkill, unitStats, evaluateGrid, spinCost, upCost, maxSlots, unitPower, armyPower, stagePower } = K;
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -3360,26 +3434,56 @@ const rankTitle = (n) => (n >= 100 ? '전설을 넘은 자' : n >= 80 ? '성을 
 async function endRun(cleared) {
   S.ended = true; store.del(KEY_RUN);
   const prev = best(), rec = { name: '', cleared, score: S.score, date: new Date().toLocaleDateString('ko-KR'), army: S.army.map((u) => ({ type: u.type, lv: u.lv, jobs: u.jobs })) };
-  const p = askChoice(cleared >= 100 ? '👑 100스테이지 돌파!' : '도전 종료',
-    `<div class="final"><span>도달 기록</span><b>${cleared}<small> 스테이지</small></b><em>${rankTitle(cleared)}</em>${cleared > prev ? '<em class="cc-badge">🎉 최고 기록 경신</em>' : `<small>최고 기록 ${prev}</small>`}<span>점수 ${fmt(S.score)}</span></div>
-     <div class="rk-army">${comboIcons(rec)}</div>
-     <label class="name-in">이름 <input id="rank-name" maxlength="10" value="${esc(store.get(KEY_NAME, ''))}" placeholder="소환술사"></label>`,
-    [{ label: '기록 저장', value: 1, cls: 'primary' }], '', () => { rec.name = $('#rank-name').value.trim() || '소환술사'; });
-  await p;
+  const online = ON.enabled && cleared > 0, run = S.code; let v;
+  rec.name = store.get(KEY_NAME, '');
+  for (;;) {
+    v = await askChoice(cleared >= 100 ? '👑 100스테이지 돌파!' : '도전 종료',
+      `<div class="final"><span>도달 기록</span><b>${cleared}<small> 스테이지</small></b><em>${rankTitle(cleared)}</em>${cleared > prev ? '<em class="cc-badge">🎉 최고 기록 경신</em>' : `<small>최고 기록 ${prev}</small>`}<span>점수 ${fmt(S.score)}</span></div>
+       <div class="rk-army">${comboIcons(rec)}</div>
+       <label class="name-in">이름 <input id="rank-name" maxlength="10" value="${esc(rec.name)}" placeholder="소환술사"></label>`,
+      online ? [{ label: '🌐 온라인 랭킹에 올리기', value: 'online', cls: 'primary' }, { label: '내 기기에만 저장', value: 'local' }] : [{ label: '기록 저장', value: 'local', cls: 'primary' }],
+      '', () => { rec.name = $('#rank-name').value.trim() || '소환술사'; });
+    const bad = v === 'online' && ON.checkName(rec.name);
+    if (!bad) break;
+    toast(bad);
+  }
   store.set(KEY_NAME, rec.name);
   const list = sortRank([...ranks(), rec]).slice(0, 30); store.set(KEY_RANK, list);
-  await showRanks(rec); startMenu(false);
+  if (v === 'online') {
+    const r = await ON.submit(rec, run);
+    toast({ ok: '온라인 랭킹에 올렸습니다!', dup: '이미 올린 기록입니다.', too_fast: '잠시 후 자동으로 올라갑니다.', bad_name: '사용할 수 없는 이름이라 올리지 못했습니다.', invalid: '서버가 기록을 받지 않았습니다.' }[r] || '지금은 연결할 수 없어 보관했습니다. 다음에 자동으로 올립니다.', r === 'ok' ? 'coin' : 'deny');
+  }
+  await showRanks(rec, v === 'online' ? 'all' : 'mine'); startMenu(false);
 }
 // 기록 당시의 조합: 얼굴(테두리 = 진화 단계), 레벨, 직업 아이콘과 스킬 레벨
 const comboOf = (r) => (r.army || []).filter((u) => D.monsters[u.type]).sort((a, b) => b.lv - a.lv);
 const comboIcons = (r) => comboOf(r).map((u) => `<span class="rk-u" style="--evo:${D.evolution[evoIndex(u.lv)].color}" title="${unitName(u)}">${face(u.type)}<small>Lv${u.lv}</small><i>${skillsOf(u).map((s) => `${s.job.icon}${s.lv}`).join(' ') || '-'}</i></span>`).join('');
 const comboText = (r) => comboOf(r).map((u) => `${D.monsters[u.type].stages[0]} ${u.lv}${skillsOf(u).map((s) => s.job.icon + s.lv).join('')}`).join(', ');
-async function showRanks(hl) {
-  const list = sortRank(ranks());
-  const txt = (r) => `[슬롯 소환술사] ${r.name} — ${r.cleared}스테이지 돌파! (${rankTitle(r.cleared)}, ${fmt(r.score)}점)\n조합: ${comboText(r)}\n나보다 멀리 갈 수 있어?`;
-  const rows = list.map((r, i) => `<div class="rank${hl && r.score === hl.score && r.cleared === hl.cleared ? ' me' : ''}"><b>${['🥇', '🥈', '🥉'][i] || i + 1}</b><span>${esc(r.name)}<small>${esc(r.date)}</small></span><span class="r-n">${r.cleared}<small>${fmt(r.score)}점</small></span><button data-copy="${i}" title="기록 복사">📋</button><div class="rk-army">${comboIcons(r) || '<small>조합 기록 없음</small>'}</div></div>`).join('');
-  const p = askChoice('🏆 랭킹', rows ? `<div class="ranks">${rows}</div><p class="hint">📋를 누르면 친구에게 보낼 기록이 복사됩니다.</p>` : '<p class="hint">아직 기록이 없습니다.</p>', [{ label: '닫기', value: 0 }], 'rank-box');
-  $$('#modal-box [data-copy]').forEach((b) => (b.onclick = () => copy(txt(list[+b.dataset.copy]))));
+// tab: all(온라인 전체) | week(온라인 최근 7일) | mine(이 기기의 기록)
+function showRanks(hl, tab = ON.enabled ? 'all' : 'mine') {
+  const link = location.protocol === 'https:' ? `\n${location.origin}${location.pathname}` : '';
+  const txt = (r) => `[슬롯 소환술사] ${r.name} — ${r.cleared}스테이지 돌파! (${rankTitle(r.cleared)}, ${fmt(r.score)}점)\n조합: ${comboText(r)}\n나보다 멀리 갈 수 있어?${link}`;
+  const row = (r, i) => `<div class="rank${r.me ? ' me' : ''}"><b>${['🥇', '🥈', '🥉'][r.pos - 1] || r.pos}</b><span>${esc(r.name)}<small>${esc(r.date)}</small></span><span class="r-n">${r.cleared}<small>${fmt(r.score)}점</small></span><button data-copy="${i}" title="기록 복사">📋</button><div class="rk-army">${comboIcons(r) || '<small>조합 기록 없음</small>'}</div></div>`;
+  const tabs = ON.enabled ? `<div class="rk-tabs">${[['all', '🌐 전체'], ['week', '최근 7일'], ['mine', '내 기기']].map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('')}</div>` : '';
+  const p = askChoice('🏆 랭킹', `${tabs}<div class="ranks"></div><p class="hint" id="rk-note"></p>`, [{ label: '닫기', value: 0 }], 'rank-box');
+  const box = $('#modal-box .ranks'), note = $('#rk-note'); let turn = 0;
+  const open = async (k) => {
+    const me = ++turn; let list = [], msg = '';
+    $$('#modal-box [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === k));
+    if (k === 'mine') list = sortRank(ranks()).map((r, i) => ({ ...r, pos: i + 1, me: !!hl && r.score === hl.score && r.cleared === hl.cleared }));
+    else {
+      box.innerHTML = '<p class="hint">불러오는 중...</p>'; note.textContent = '';
+      try { list = await ON.top(k === 'week' ? 7 : 0); } catch (e) { msg = e.message === 'setup' ? '온라인 랭킹을 준비하고 있습니다.' : '랭킹 서버에 연결할 수 없습니다. 잠시 후 다시 열어 주세요.'; }
+      if (me !== turn) return;                    // 그사이 다른 탭을 누름
+    }
+    box.innerHTML = list.map(row).join('') || `<p class="hint">${msg || '아직 기록이 없습니다.'}</p>`;
+    const wait = k !== 'mine' && ON.pending();
+    note.textContent = wait ? `올리기를 기다리는 내 기록 ${wait}개 (자동으로 올라갑니다)` : list.length ? '📋를 누르면 친구에게 보낼 기록이 복사됩니다.' : '';
+    box.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = () => copy(txt(list[+b.dataset.copy]))));
+    const mine = box.querySelector('.me'); box.scrollTop = mine ? Math.max(0, mine.offsetTop - box.offsetTop - 60) : 0;
+  };
+  $$('#modal-box [data-tab]').forEach((b) => (b.onclick = () => open(b.dataset.tab)));
+  open(tab);
   return p;
 }
 async function copy(text) {
@@ -3482,7 +3586,7 @@ function floatAtUnit(u, text, cls) {
   const r = card.getBoundingClientRect(); floatText(r.left + r.width / 2, r.top + r.height / 3, text, cls);
 }
 function goldFloat(n) { A.sfx('coin'); const r = $('#hud-gold').getBoundingClientRect(); floatText(r.left + r.width / 2, r.bottom + 24, `+${fmt(n)}G`, 'gold'); }
-function toast(msg) { A.sfx('deny'); const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; $('#fx-layer').appendChild(d); setTimeout(() => d.remove(), 2000); }
+function toast(msg, snd = 'deny') { A.sfx(snd); const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; $('#fx-layer').appendChild(d); setTimeout(() => d.remove(), 2000); }
 
 // ===================== 이벤트 =====================
 $('#btn-spin').onclick = spin;
