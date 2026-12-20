@@ -418,6 +418,17 @@ input, b, em, i, span { font-synthesis: none; }
 /* 온라인 랭킹 탭 */
 .rk-tabs { display: flex; gap: 4px; margin-bottom: 8px; } .rk-tabs button { flex: 1; padding: 8px 2px; border-radius: 0; font-size: 12px; font-family: var(--f12); opacity: .65; } .rk-tabs button.on { opacity: 1; border-color: var(--gold); color: var(--gold); }
 .ranks { position: relative; min-height: 60px; }
+/* ===================== 2.6 튜토리얼, 새로운 적 ===================== */
+#tutor { position: fixed; inset: 0; z-index: 45; pointer-events: none; }
+.tt-dim { position: fixed; background: #05030aa8; pointer-events: auto; }
+.tt-hole { position: fixed; border: 3px solid var(--gold); pointer-events: auto; animation: ttPulse .8s steps(2) infinite; } #tutor.act .tt-hole { pointer-events: none; }
+@keyframes ttPulse { 50% { border-color: #fff; } }
+.tt-box { position: fixed; left: 50%; transform: translateX(-50%); width: min(94vw, 420px); pointer-events: auto; display: flex; gap: 8px; align-items: flex-start; border: 12px solid transparent; border-image: var(--frame) 6 fill / 12px; padding: 4px; }
+.tt-face { width: 52px; height: 48px; image-rendering: pixelated; flex: none; } .tt-main { flex: 1; min-width: 0; }
+.tt-step { opacity: .6; } .tt-text { margin: 2px 0 8px; font: 12px/1.7 var(--f12); word-break: keep-all; } .tt-text b { color: var(--gold); }
+.tt-btns { display: flex; justify-content: space-between; gap: 8px; } .tt-btns button { padding: 7px 14px; border-radius: 0; font-size: 12px; font-family: var(--f12); } .tt-skip { opacity: .7; } #tutor.act .tt-next { display: none; }
+.chip[data-hero] { cursor: pointer; position: relative; } .chip .new { font-size: 10px; font-family: var(--f10); line-height: 1; background: #d8303c; color: #fff; padding: 1px 3px; }
+#modal-box { overflow-x: hidden; }
 </style>
 </head>
 <body>
@@ -759,6 +770,25 @@ root.PIXELTEXT = { art };
     archer:        { name: '궁수',      emoji: '🏹', cls: 'ranged', proj: 'arrow', hp: 70,  atk: 11, atkSpeed: 1.0, range: 34, moveSpeed: 9 },
     wizard:        { name: '마법사',    emoji: '🔮', cls: 'magic',  proj: 'orb', hp: 65,  atk: 16, atkSpeed: 0.6, range: 38, moveSpeed: 7 },
     knight:        { name: '기사',      emoji: '⚔️', cls: 'melee',  hp: 200, atk: 14, atkSpeed: 0.9, range: 9,  moveSpeed: 10 },
+    bandit:        { name: '산적',      emoji: '🪓', cls: 'melee',  hp: 90,  atk: 15, atkSpeed: 0.9, range: 8,  moveSpeed: 11 },
+    spearman:      { name: '창병',      emoji: '🔱', cls: 'melee',  hp: 100, atk: 11, atkSpeed: 0.9, range: 17, moveSpeed: 9 },
+    shieldman:     { name: '방패병',    emoji: '🛡️', cls: 'melee',  hp: 230, atk: 6,  atkSpeed: 0.8, range: 8,  moveSpeed: 8,
+      skill: { name: '철벽 방어', desc: '한동안 받는 피해가 크게 줄어듦', act: 'guard', guard: 0.45, dur: 3, amount: 0, cd: 9, fx: 'shield' } },
+    priest:        { name: '사제',      emoji: '✨', cls: 'magic',  proj: 'light', hp: 75, atk: 9, atkSpeed: 0.7, range: 36, moveSpeed: 8,
+      skill: { name: '치유의 빛', desc: '가장 다친 동료들을 치료', act: 'mend', amount: 0.12, count: 2, cd: 7, fx: 'mend' } },
+    bomber:        { name: '드워프 폭탄병', emoji: '💣', cls: 'ranged', proj: 'flask', hp: 100, atk: 11, atkSpeed: 0.6, range: 28, moveSpeed: 8,
+      skill: { name: '화약통', desc: '폭탄을 던져 범위 피해', act: 'aoe', dmg: 1.3, radius: 10, cd: 8, fx: 'bomb' } },
+    crossbow:      { name: '석궁병',    emoji: '🎯', cls: 'ranged', proj: 'arrow', hp: 65, atk: 22, atkSpeed: 0.42, range: 44, moveSpeed: 7,
+      skill: { name: '관통 볼트', desc: '일직선의 적을 꿰뚫음', act: 'line', dmg: 1.1, cd: 9, fx: 'pierce' } },
+    assassin:      { name: '암살자',    emoji: '🗡️', cls: 'melee',  hp: 75,  atk: 13, atkSpeed: 1.4, range: 8,  moveSpeed: 17,
+      skill: { name: '암습', desc: '가장 약해진 적을 노림', act: 'execute', dmg: 1.7, cd: 8, fx: 'shadow' } },
+    monk:          { name: '수도승',    emoji: '👊', cls: 'melee',  hp: 120, atk: 7,  atkSpeed: 1.8, range: 8,  moveSpeed: 12,
+      skill: { name: '기공타', desc: '눈앞의 적을 잠깐 기절시킴', act: 'strike', dmg: 1.4, cc: ['stun', 0.8], cd: 9, fx: 'palm' } },
+    icemage:       { name: '빙결술사',  emoji: '❄️', cls: 'magic',  proj: 'orb', hp: 65, atk: 13, atkSpeed: 0.6, range: 38, moveSpeed: 7,
+      skill: { name: '서리 폭풍', desc: '좁은 범위를 잠깐 얼림', act: 'aoe', dmg: 0.6, radius: 8, cc: ['freeze', 0.9], cd: 10, fx: 'ice' } },
+    bard:          { name: '음유시인',  emoji: '🎵', cls: 'ranged', proj: 'note', hp: 85, atk: 9, atkSpeed: 0.8, range: 32, moveSpeed: 9,
+      skill: { name: '용기의 노래', desc: '주변 동료의 공격·이동속도를 올림', act: 'rally', haste: 0.25, dur: 4, radius: 22, cd: 9, fx: 'song' } },
+    golem:         { name: '수호 골렘', emoji: '🗿', cls: 'melee',  hp: 320, atk: 17, atkSpeed: 0.5, range: 10, moveSpeed: 6 },
     // 보스 (고유 스킬 보유)
     boss_captain:  { name: '기사단장', emoji: '🤺', cls: 'melee', hp: 480, atk: 18, atkSpeed: 0.8, range: 10, moveSpeed: 8, boss: true,
       skill: { name: '대지 강타', act: 'nova', dmg: 1.3, radius: 15, cc: ['stun', 1.0], cd: 8, fx: 'quake' } },
@@ -767,7 +797,13 @@ root.PIXELTEXT = { art };
     boss_paladin:  { name: '성기사', emoji: '😇', cls: 'melee', hp: 560, atk: 19, atkSpeed: 0.7, range: 10, moveSpeed: 8, boss: true,
       skill: { name: '신성 보호', act: 'shield', amount: 0.10, radius: 60, cd: 10, fx: 'holy' } },
     boss_hero:     { name: '전설의 용사', emoji: '🦸', cls: 'melee', hp: 540, atk: 21, atkSpeed: 0.9, range: 12, moveSpeed: 10, boss: true,
-      skill: { name: '성검 해방', act: 'line', dmg: 1.8, cd: 7, fx: 'holyblade' } }
+      skill: { name: '성검 해방', act: 'line', dmg: 1.8, cd: 7, fx: 'holyblade' } },
+    boss_shadow:   { name: '그림자 단장', emoji: '🥷', cls: 'melee', hp: 420, atk: 14, atkSpeed: 1.5, range: 10, moveSpeed: 15, boss: true,
+      skill: { name: '그림자 연격', desc: '여러 적을 순식간에 벰', act: 'multi', count: 3, dmg: 1.3, cd: 7, fx: 'shadow' } },
+    boss_saint:    { name: '성녀', emoji: '👼', cls: 'magic', proj: 'light', hp: 440, atk: 22, atkSpeed: 0.6, range: 38, moveSpeed: 6, boss: true,
+      skill: { name: '기적', desc: '가장 다친 동료들을 크게 치료', act: 'mend', amount: 0.14, count: 4, cd: 8, fx: 'mend' } },
+    boss_golem:    { name: '고대 골렘', emoji: '🗿', cls: 'melee', hp: 720, atk: 24, atkSpeed: 0.45, range: 12, moveSpeed: 5, boss: true,
+      skill: { name: '지진', desc: '주변 땅을 뒤흔들어 속박', act: 'nova', dmg: 1.2, radius: 20, cc: ['root', 1.4], cd: 9, fx: 'quake' } }
   },
 
   // ---------------- 1~5 스테이지: 고정 구성 [적, 레벨] ----------------
@@ -776,7 +812,7 @@ root.PIXELTEXT = { art };
     { power: 2, list: [['adventurer', 1], ['adventurer', 1], ['adventurer', 1], ['adventurer', 1]] },
     { power: 3, list: [['adventurer', 2], ['adventurer', 2], ['adventurer', 2], ['archer', 1], ['archer', 1]] },
     { power: 3, list: [['squire', 2], ['squire', 2], ['archer', 2], ['archer', 2], ['wizard', 1], ['wizard', 1]] },
-    { power: 4, list: [['squire', 3], ['squire', 3], ['squire', 3], ['archer', 3], ['archer', 3], ['wizard', 2], ['wizard', 2]] },
+    { power: 4, list: [['squire', 3], ['squire', 3], ['bandit', 3], ['archer', 3], ['archer', 3], ['wizard', 2], ['wizard', 2]] },
     { power: 2, list: [['squire', 3], ['squire', 3], ['archer', 3], ['archer', 3], ['boss_captain', 4]] }
   ],
 
@@ -790,13 +826,26 @@ root.PIXELTEXT = { art };
     // 적 스탯 배율 = (1 + lin * (레벨-1)) * exp^(레벨-1)
     hpLin: 0.07, hpExp: 1.078, atkLin: 0.035, atkExp: 1.0595,
     bossStart: 0.36, bossRamp: 0.003,             // 보스 능력치 = min(1, bossStart + 레벨 * bossRamp)
-    bossCycle: ['boss_captain', 'boss_archmage', 'boss_paladin', 'boss_hero'],  // 5스테이지마다 순서대로
-    pool: [                                      // min~max 스테이지에서 w 가중치로 출현
+    bossCycle: ['boss_captain', 'boss_shadow', 'boss_archmage', 'boss_golem', 'boss_paladin', 'boss_saint', 'boss_hero'],  // 5스테이지마다 순서대로
+    kinds: [[1, 3], [16, 4], [41, 5]],           // [스테이지부터, 한 번에 나오는 적 종류 수]
+    homeMul: 3,                                  // 고향(home) 지역에서는 이만큼 자주 나옴
+    pool: [                                      // min~max 스테이지에서 w 가중치로 출현. cap: 한 스테이지 최대 마릿수
       { id: 'adventurer', min: 1,  max: 15,  w: 3 },
       { id: 'squire',     min: 1,  max: 45,  w: 3 },
       { id: 'archer',     min: 1,  max: 100, w: 3 },
       { id: 'wizard',     min: 3,  max: 100, w: 3 },
-      { id: 'knight',     min: 8,  max: 100, w: 4 }
+      { id: 'bandit',     min: 4,  max: 60,  w: 2, home: ['meadow', 'desert'] },
+      { id: 'spearman',   min: 6,  max: 100, w: 2, home: ['coast', 'castle'] },
+      { id: 'knight',     min: 8,  max: 100, w: 4, home: ['castle'] },
+      { id: 'priest',     min: 8,  max: 100, w: 2, cap: 2, home: ['sky', 'castle'] },
+      { id: 'shieldman',  min: 11, max: 100, w: 2, home: ['forest', 'snow'] },
+      { id: 'bomber',     min: 13, max: 100, w: 2, cap: 4, home: ['desert', 'lava'] },
+      { id: 'crossbow',   min: 16, max: 100, w: 2, cap: 5, home: ['coast', 'forest'] },
+      { id: 'assassin',   min: 18, max: 100, w: 2, cap: 4, home: ['swamp', 'cave'] },
+      { id: 'monk',       min: 21, max: 100, w: 2, cap: 4, home: ['sky', 'swamp'] },
+      { id: 'icemage',    min: 23, max: 100, w: 2, cap: 2, home: ['snow', 'cave'] },
+      { id: 'bard',       min: 26, max: 100, w: 2, cap: 1, home: ['coast', 'sky'] },
+      { id: 'golem',      min: 31, max: 100, w: 2, cap: 4, home: ['cave', 'lava'] }
     ],
     affixFrom: 11, affixChance: 0.5              // 이 스테이지부터 확률로 '변수'가 붙음
   },
@@ -965,6 +1014,7 @@ const isBoss = (n) => n % 5 === 0;
 function getStage(seed, n) {
   const rng = makeRng(hash(`${seed}|stage|${n}`));
   const G = D.stageGen;
+  const biome = [...D.biomes].reverse().find((b) => n >= b.from);
   let enemies, affix = null, power;
   if (n <= D.fixedStages.length) { const f = D.fixedStages[n - 1]; power = f.power; enemies = f.list.map(([id, lv]) => ({ id, lv })); }
   else {
@@ -975,11 +1025,22 @@ function getStage(seed, n) {
       enemies.push({ id: G.bossCycle[(n / 5 - 1) % G.bossCycle.length], lv: n });
       count -= G.bossEscortReduce; power -= G.bossEscortReduce;
     }
-    const pool = G.pool.filter((p) => n >= p.min && n <= p.max);
-    const total = pool.reduce((s, p) => s + p.w, 0);
+    const draw = (list) => {
+      const ws = list.map((p) => p.w * (p.home && p.home.includes(biome.id) ? G.homeMul : 1));
+      let r = rng() * ws.reduce((a, b) => a + b, 0);
+      return list.find((p, i) => (r -= ws[i]) < 0) || list[0];
+    };
+    // 이번 스테이지에 나올 종류부터 고름: 앞줄(근접)과 뒷줄은 마릿수 제한이 없는 적으로 하나씩 꼭 넣음
+    let left = G.pool.filter((p) => n >= p.min && n <= p.max);
+    const melee = (p) => D.heroes[p.id].cls === 'melee', team = [];
+    const add = (f) => { const p = draw(left.filter(f)); team.push(p); left = left.filter((x) => x !== p); };
+    add((p) => melee(p) && !p.cap); add((p) => !melee(p) && !p.cap);
+    const kinds = [...G.kinds].reverse().find((k) => n >= k[0])[1];
+    while (team.length < kinds && left.length) add(() => true);
+    const num = {};
     for (let i = 0; i < count; i++) {
-      let r = rng() * total, pick = pool[0];
-      for (const p of pool) { if ((r -= p.w) < 0) { pick = p; break; } }
+      const pick = i < team.length ? team[i] : draw(team.filter((p) => !p.cap || num[p.id] < p.cap));
+      num[pick.id] = (num[pick.id] || 0) + 1;
       enemies.push({ id: pick.id, lv: Math.max(1, n + Math.round((rng() * 2 - 1) * G.levelSpread)) });
     }
     if (n >= G.affixFrom && rng() < G.affixChance) {
@@ -987,7 +1048,6 @@ function getStage(seed, n) {
       affix = ks[Math.floor(rng() * ks.length)];
     }
   }
-  const biome = [...D.biomes].reverse().find((b) => n >= b.from);
   return {
     n, enemies, affix, biome, boss: isBoss(n),
     crowd: power / enemies.filter((e) => !D.heroes[e.id].boss).length,
@@ -1111,6 +1171,7 @@ class Battle {
   canCast(u, s, target) {
     const k = s.sk;
     if (!target) return false;
+    if (k.act === 'mend') return this.alive(u.side).some((f) => f.hp < f.maxHp * 0.8);
     if (k.act === 'shield' || k.act === 'rally') return dist(u, target) < u.range + 40;
     if (k.act === 'guard') return u.hp < u.maxHp * 0.85;
     if (k.act === 'nova') return dist(u, target) <= k.radius * K;
@@ -1145,6 +1206,7 @@ class Battle {
         break;
       }
       case 'shield': case 'rally': cx = u.x; cy = u.y; hits = this.alive(u.side).filter((f) => dist(f, u) <= R); break;
+      case 'mend': cx = u.x; cy = u.y; hits = this.alive(u.side).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, k.count); break;
       case 'guard': cx = u.x; cy = u.y; hits = [u]; break;
     }
     this.ev('skill', { u, sk: k, job: s.job, x: cx, y: cy, r: R, hits: hits.slice() });
@@ -1152,6 +1214,7 @@ class Battle {
     hits.forEach((t, i) => this.after(delay + (k.act === 'chain' || k.act === 'multi' ? i * 0.09 : 0), () => {
       if (t.dead) return;
       if (k.act === 'shield') { t.shield = Math.max(t.shield, t.maxHp * k.amount * P); return; }
+      if (k.act === 'mend') { this.heal(t, t.maxHp * k.amount * P); return; }
       if (k.act === 'rally') { t.haste = k.haste; t.hasteT = k.dur; return; }
       if (k.act === 'guard') { t.guard = k.guard; t.guardT = k.dur; this.heal(t, t.maxHp * k.amount * P); return; }
       const dealt = k.dmg ? this.damage(u, t, k.dmg * P, { skill: true }) : 0;
@@ -1314,6 +1377,20 @@ const SPEC = {
   archer:     { skin: '#eec39a', hair: '#5a3a1c', hairS: 'short', eye: '#2c5a2c', body: '#3c7a3a', legs: '#5a4630', hat: 'hood', hatC: '#2f6a33', weapon: 'bow', motion: 'bow' },
   wizard:     { skin: '#eec39a', hair: '#6a5240', hairS: 'short', beard: '#6a5240', eye: '#2d4d9a', body: '#2f5fc0', robe: true, hat: 'wizard', hatC: '#2f5fc0', weapon: 'staff', gem: '#6ad7ff', motion: 'cast' },
   knight:     { skin: '#e8bd94', hat: 'helm', hatC: '#b9c3d1', plume: '#d8303c', eye: '#2a2a3a', body: '#b4bfce', legs: '#8490a2', metal: true, weapon: 'sword', shield: '#b0303c', motion: 'swing' },
+  bandit:     { skin: '#e0a878', hair: '#3a2418', hairS: 'short', band: '#c8382e', beard: '#3a2418', eye: '#3a2a1a', body: '#7a3e2a', legs: '#3e3028', armor2: '#b08a5a', weapon: 'axe', motion: 'swing' },
+  spearman:   { skin: '#eec39a', hair: '#8a5a2a', hairS: 'short', hat: 'kettle', hatC: '#a8b2bf', eye: '#2a3a5a', body: '#2f7f86', legs: '#54606a', sash: '#f0e6c8', weapon: 'spear', motion: 'thrust' },
+  shieldman:  { skin: '#e8bd94', hat: 'bucket', hatC: '#8f9aa8', eye: '#ffd24d', body: '#6f7c8c', legs: '#525d6b', metal: true, big: true, weapon: 'sword', tower: '#34589a', motion: 'swing' },
+  priest:     { skin: '#f4d2b4', hair: '#e8d8b0', hairS: 'bob', hat: 'mitre', hatC: '#fbf6ea', eye: '#5a8ac0', body: '#f4eedf', robe: true, sash: '#e0b040', weapon: 'staff', gem: '#ffe88a', motion: 'cast', female: true },
+  bomber:     { skin: '#e8b088', hair: '#c85a22', beard: '#c85a22', long: 8, hat: 'goggles', hatC: '#6a4a30', eye: '#2a2a2a', body: '#8a5a24', legs: '#3c3430', big: true, short: 5, weapon: 'bomb', motion: 'swing' },
+  crossbow:   { skin: '#e8bd94', hair: '#2e2620', hairS: 'short', hat: 'hood', hatC: '#6a2f3a', eye: '#3a2a2a', body: '#5a2a34', legs: '#3a3438', armor2: '#8a94a4', weapon: 'crossbow', motion: 'bow' },
+  assassin:   { skin: '#d8b090', hair: '#1c1a24', hat: 'hood', hatC: '#2a2838', mask: '#4a1a2a', eye: '#ff5a5a', body: '#262432', legs: '#1e1c28', cape: '#7a1c30', weapon: 'daggers', motion: 'swing' },
+  monk:       { skin: '#d89a68', eye: '#3a2410', body: '#e08a26', legs: '#8a4a1c', sash: '#7a2418', beads: true, weapon: 'fist', motion: 'thrust' },
+  icemage:    { skin: '#e8eef8', hair: '#a8e4ff', hairS: 'long', eye: '#2a9ae8', body: '#4a9ad0', robe: true, fluff: '#f4fbff', orbs: 2, orbC: '#a8ecff', weapon: 'staff', gem: '#c8f6ff', motion: 'cast', female: true },
+  bard:       { skin: '#f2c9a0', hair: '#c8662a', hairS: 'bob', hat: 'beret', hatC: '#8a3a9a', eye: '#3a7a4a', body: '#a84a98', legs: '#4a3a7a', cape: '#e0a83a', weapon: 'lute', motion: 'cast' },
+  golem:      { skin: '#8a8f86', head: 'golem', eye: '#6affd0', body: '#7c8178', legs: '#666b63', big: true, stone: true, weapon: 'fist', motion: 'swing' },
+  boss_shadow: { skin: '#c8b0a0', hair: '#14121c', hat: 'hood', hatC: '#1c1a2c', mask: '#8a1c34', eye: '#ff3a4a', body: '#201e30', legs: '#16141f', gold: true, cape: '#5a1230', big: true, weapon: 'daggers', motion: 'swing' },
+  boss_saint:  { skin: '#f8dcc4', hair: '#ffe9a8', hairS: 'long', hat: 'mitre', hatC: '#ffffff', eye: '#4aa0e0', body: '#fdf8ee', robe: true, gold: true, sash: '#7ac0f0', halo: true, weapon: 'staff', gem: '#fff2a0', motion: 'cast', female: true },
+  boss_golem:  { skin: '#6e6a7c', head: 'golem', eye: '#ffb02a', body: '#5e5a6c', legs: '#4c485a', big: true, stone: true, moss: '#5a9a4a', weapon: 'fist', motion: 'swing' },
   boss_captain:  { skin: '#e8bd94', hair: '#7d7d88', hairS: 'short', eye: '#3a5aa0', body: '#cfd8e6', legs: '#94a0b4', metal: true, gold: true, cape: '#2d55b8', big: true, weapon: 'greatsword', motion: 'swing' },
   boss_archmage: { skin: '#e8c8a8', hair: '#eef2ff', hairS: 'long', beard: '#eef2ff', eye: '#6ad7ff', body: '#27306e', robe: true, gold: true, hat: 'wizard', hatC: '#27306e', weapon: 'staff', gem: '#ffffff', motion: 'cast' },
   boss_paladin:  { skin: '#f0cda8', hair: '#f0d070', hairS: 'short', eye: '#c08a1a', body: '#f4efdc', legs: '#d4c898', metal: true, gold: true, cape: '#fff6d8', halo: true, big: true, weapon: 'hammer', motion: 'swing' },
@@ -1457,11 +1534,21 @@ function paint(key, pose, evo, tint, fr = 0) {
     g.rect(bx + 1, ty, w - 1, 2, tint); g.rect(bx + 1, ty + 1, w - 1, 1, shade(tint, -0.25));
     const fl = P.l > 0 || P.lean > 1 ? 1 : 0; g.rect(bx - 3 - fl, ty + 1 + (P.bob > 0 ? 1 : 0), 4 + fl, 2, shade(tint, -0.15)); g.set(bx - 4 - fl, ty + 2, tint);
   }
+  if (s.armor2) { g.blk(bx + 2, ty + 1, w - 3, 5, s.armor2, 1); g.set(bx + 4, ty + 3, '#3a2a1a'); g.set(bx + w - 4, ty + 3, '#3a2a1a'); }
+  if (s.sash) { g.line(bx + w - 3, ty + 1, bx + 2, ty + 8, s.sash, 2); if (s.robe) g.rect(bx + (w >> 1), ty + 9, 3, GY - ty - 11, s.sash); }
+  if (s.beads) for (let i = 0; i < 6; i++) g.rect(bx + 1 + i * 1.6, ty + 1 + Math.sin(i / 5 * 3.14) * 4, 2, 2, i % 2 ? '#5a2a14' : '#a85a2a');
+  if (s.fluff) { g.blk(bx - 1, ty - 1, w + 2, 4, s.fluff, 1); g.rect(bx - 2, GY - 1, w + 8, 2, s.fluff); }
+  if (s.stone) {                                  // 바위 몸: 금과 빛나는 핵
+    g.line(bx + 2, ty + 2, bx + 5, ty + 8, shade(s.body, -0.5)); g.line(bx + w - 3, ty + 1, bx + w - 6, ty + 4, shade(s.body, -0.5));
+    g.blk(bx + (w >> 1) - 1, ty + 3, 5, 5, shade(s.eye, -0.45), 1); g.rect(bx + (w >> 1), ty + 4, 3, 3, s.eye); g.set(bx + (w >> 1), ty + 4, '#fff');
+    g.blk(bx - 4, ty - 2, 7, 7, shade(s.body, 0.08), 2); g.blk(bx + w - 4, ty - 2, 8, 7, shade(s.body, 0.16), 2);
+    const m = s.moss || '#7aa05a'; g.rect(bx - 3, ty - 2, 4, 2, m); g.rect(bx + w - 2, ty - 2, 3, 1, m); g.rect(bx + 2, ty, 3, 1, m);
+  }
   if (s.armor) {                                  // 늑대 가슴 갑옷
     const c = s.armor; g.blk(bx + 2, ty + 1, w - 3, 5 + (evo >> 1), c, 1); g.rect(bx + 4, ty + 2, w - 7, 1, shade(c, 0.55)); g.rect(bx + (w >> 1) + 1, ty + 3, 2, 2, evo >= 4 ? s.mane : shade(c, -0.4));
     g.rect(bx + 1, hipY - 1, w - 2, 2, shade(c, -0.3)); g.rect(bx + (w >> 1), hipY - 1, 3, 4, c);
   }
-  if (evo >= 2 || s.big && s.metal) {             // 어깨 갑옷
+  if (evo >= 2 || s.big && s.metal || key === 'boss_shadow') {             // 어깨 갑옷
     const c = s.gold || evo >= 4 ? gold : s.armor || '#aab4c6';
     if (ally && evo >= 3) { const t = shade(c, 0.4); g.line(bx - 1, ty - 1, bx - 3 - (evo >> 2), ty - 2 - evo, t, 2); if (!s.female) g.line(bx + w, ty - 1, bx + w + 1, ty - 1 - evo, t, 2); }
     g.blk(bx - 2, ty - 1, 5, 4, shade(c, -0.15), 1); g.blk(bx + w - 3, ty - 1, 5, 4, c, 1);
@@ -1470,7 +1557,11 @@ function paint(key, pose, evo, tint, fr = 0) {
 
   // --- 머리 ---
   if (s.collar) { g.blk(hx - 2, ty - 4, 4, 6, s.cape, 1); g.rect(hx + 8, ty - 3, 2, 4, s.cape); }
-  if (s.head === 'wolf') {
+  if (s.head === 'golem') {
+    const c = s.skin; g.blk(hx - 1, hy + 1, 12, 10, c, 2); g.rect(hx + 1, hy + 3, 10, 1, shade(c, -0.45)); g.rect(hx + 3, hy + 5, 8, 3, '#1a1c20');
+    const e = P.ouch ? shade(s.eye, -0.5) : s.eye; g.rect(hx + 4, hy + 5, 2, 2, e); g.rect(hx + 8, hy + 5, 2, 2, e); g.set(hx + 4, hy + 5, '#fff'); g.set(hx + 8, hy + 5, '#fff');
+    g.line(hx + 1, hy + 2, hx + 3, hy + 5, shade(c, -0.5)); g.rect(hx, hy + 1, 5, 1, s.moss || '#7aa05a'); g.rect(hx - 1, hy + 2, 2, 2, s.moss || '#7aa05a');
+  } else if (s.head === 'wolf') {
     const c = s.skin, L = shade(c, 0.4);
     g.rect(hx, hy - 3, 3, 5, c); g.set(hx + 1, hy - 2, '#d89a9a'); g.rect(hx + 6, hy - 3, 2, 4, shade(c, -0.1)); g.set(hx + 1, hy - 4, c);
     g.blk(hx - 1, hy, 11, 10, c, 2);
@@ -1505,7 +1596,8 @@ function paint(key, pose, evo, tint, fr = 0) {
     else g.rect(hx + 6, hy + 9, 2, 1, shade(s.skin, -0.45));
     if (s.nose) { g.rect(hx + 10, hy + 6, 2, 2, shade(s.skin, 0.15)); g.rect(hx + 5, hy + 9, 4, 1, '#3a1a1a'); g.set(hx + 6, hy + 9, '#fff'); }
     if (s.fang) { g.set(hx + 6, hy + 10, '#fff'); g.set(hx + 8, hy + 10, '#fff'); g.rect(hx + 6, hy + 9, 3, 1, '#a01a2a'); }
-    if (s.beard) { const L = s.gold ? 9 : 4; for (let j = 0; j < L; j++) g.rect(hx + 3 + (j >> 2), hy + 8 + j, 7 - (j >> 1), 1, j % 3 === 2 ? shade(s.beard, -0.15) : s.beard); g.rect(hx + 6, hy + 9, 2, 1, '#8a4a3a'); }
+    if (s.mask) { g.rect(hx + 2, hy + 8, 9, 3, s.mask); g.rect(hx + 2, hy + 8, 9, 1, shade(s.mask, 0.3)); }
+    if (s.beard) { const L = s.long || (s.gold ? 9 : 4); for (let j = 0; j < L; j++) g.rect(hx + 3 + (j >> 2), hy + 8 + j, 7 - (j >> 1), 1, j % 3 === 2 ? shade(s.beard, -0.15) : s.beard); g.rect(hx + 6, hy + 9, 2, 1, '#8a4a3a'); }
     if (s.horns) {                                // 뒤로 크게 휘어 오르는 뿔
       [[hx + 1, -1], [hx + 9, 1]].forEach(([x, d]) => [[0, -1, 3], [0, -2, 3], [1, -3, 3], [2, -4, 2], [2, -5, 2], [2, -6, 2], [1, -7, 2], [0, -8, 1]].forEach(([o, y, l], k) => {
         for (let q = 0; q < l; q++) g.set(x + d * (o + q), hy + y, k > 5 ? '#ffe3ea' : k % 2 ? '#8a2346' : q ? '#b8325e' : '#e0698c');
@@ -1520,6 +1612,13 @@ function paint(key, pose, evo, tint, fr = 0) {
       const c = s.hatC; for (let j = 0; j < 10; j++) g.rect(hx + 3 - j * 0.35 - (j < 3 ? 2 : 0), hy - 9 + j, 2 + j, 1, j > 7 ? (s.gold ? gold : '#d8b04a') : c);
       g.rect(hx - 3, hy + 1, 16, 2, shade(c, 0.12)); g.rect(hx - 3, hy + 2, 16, 1, shade(c, -0.25)); g.set(hx + 5, hy - 3, '#ffe88a'); g.set(hx + 4, hy - 2, '#ffe88a'); g.set(hx + 6, hy - 2, '#ffe88a'); g.set(hx + 5, hy - 1, '#ffe88a');
     }
+    if (s.hat === 'kettle') { const c = s.hatC; g.blk(hx, hy - 3, 11, 5, c, 2); g.rect(hx - 3, hy + 1, 17, 2, c); g.rect(hx - 3, hy + 2, 17, 1, shade(c, -0.35)); g.rect(hx + 3, hy - 2, 4, 1, '#fff'); }
+    if (s.hat === 'bucket') {                      // 얼굴을 다 가리는 통투구
+      const c = s.hatC; g.blk(hx - 1, hy - 3, 13, 14, c, 1); g.rect(hx + 3, hy + 4, 9, 2, '#14141c'); g.set(hx + 6, hy + 4, s.eye); g.set(hx + 9, hy + 4, s.eye); g.rect(hx + 7, hy - 2, 1, 12, shade(c, 0.4)); g.rect(hx + 3, hy + 8, 1, 1, '#14141c'); g.rect(hx + 5, hy + 8, 1, 1, '#14141c'); g.rect(hx + 9, hy + 8, 1, 1, '#14141c'); g.rect(hx - 1, hy - 1, 13, 1, shade(c, -0.3));
+    }
+    if (s.hat === 'mitre') { const c = s.hatC; for (let j = 0; j < 9; j++) { const q = Math.min(11, 3 + j * 1.6); g.rect(hx + 5.5 - q / 2, hy - 9 + j, q, 1, c); } g.rect(hx, hy - 1, 11, 2, gold); g.rect(hx + 5, hy - 7, 1, 5, gold); g.rect(hx + 3, hy - 5, 5, 1, gold); g.rect(hx - 1, hy + 1, 2, 8, shade(c, -0.12)); }
+    if (s.hat === 'goggles') { const c = s.hatC; g.blk(hx - 1, hy - 2, 12, 6, c, 2); g.rect(hx - 1, hy + 2, 12, 1, '#2a1c14'); [4, 8].forEach((d) => { g.rect(hx + d - 1, hy, 4, 4, '#c98f22'); g.rect(hx + d, hy + 1, 2, 2, '#8af0ff'); g.set(hx + d, hy + 1, '#fff'); }); }
+    if (s.hat === 'beret') { const c = s.hatC; g.blk(hx - 3, hy - 3, 14, 5, c, 2); g.rect(hx - 1, hy + 1, 12, 1, shade(c, -0.4)); for (let i = 0; i < 7; i++) g.rect(hx - 1 - i, hy - 4 - i * 0.7 + (i > 4 ? i - 4 : 0), 2, 2, i % 2 ? '#fff' : '#ffe08a'); }
     if (s.hat === 'horned') {                      // 뿔투구: hl = 뿔 길이
       const c = s.hatC; g.blk(hx - 1, hy - 3, 13, 7, c, 3); g.rect(hx - 1, hy + 2, 3, 5, c); g.rect(hx - 1, hy + 3, 13, 1, shade(c, -0.4)); g.rect(hx + 5, hy - 3, 2, 8, shade(c, 0.45)); g.rect(hx + 3, hy - 2, 2, 1, '#fff');
       for (let i = 0; i < s.hl; i++) { const y = hy - 1 - i, o = Math.round(Math.sin(Math.min(1, i / 5) * 1.57) * 3 - (i > 5 ? i - 5 : 0)), q = i > s.hl - 3 ? 1 : 2, k = i > s.hl - 3 ? '#fffbe8' : i % 2 ? '#d8c8a0' : '#f0e2c0'; g.rect(hx - 2 - o, y, q + 1, 1, k); g.rect(hx + 11 + o, y, q + 1, 1, k); }
@@ -1548,6 +1647,12 @@ function paint(key, pose, evo, tint, fr = 0) {
   switch (s.weapon) {
     case 'spear': wl(-10, 13, '#8a5a2c'); { const e = ally ? Math.min(3, evo) : 0, sc = s.aura || steel; wl(13, 17 + e, sc, 2); if (evo >= 2) { wl(13, 17 + e, shade(sc, -0.25), 2, 2); } if (s.trident) { wl(13, 17, sc, 1, 4); wl(13, 17, sc, 1, -3); const a = W(13, -3), b = W(13, 4); g.line(a[0], a[1], b[0], b[1], gold, 2); } } { const t = W(19 + Math.min(3, evo)); g.set(t[0], t[1], '#fff'); } if (tint) wl(11, 12, tint, 2); break;
     case 'sword': wl(0, 13, steel, 2); wl(2, 13, '#fff'); { const a = W(2, -3), b = W(2, 3); g.line(a[0], a[1], b[0], b[1], '#c98f22'); } break;
+    case 'axe': wl(-4, 13, '#7a4f2a', 2); for (let k = 0; k < 6; k++) wl(7 + k, 8 + k, k < 1 || k > 4 ? '#8a94a4' : '#c4ccd8', 2, 2 + (k > 0 && k < 5 ? 1 : 0)); for (let k = 0; k < 7; k++) { const a = W(6.5 + k, 4 + (k > 0 && k < 6 ? 1 : 0)); g.rect(a[0], a[1], 2, 2, '#fff'); } break;
+    case 'daggers': for (const [d, c] of [[0, '#e8eef8'], [1, '#aab4c8']]) { const x = d ? bx - 2 - (P.l >> 1) : ux, y = d ? ty + 9 : uy, cs = d ? -0.5 : cos, sn = d ? 0.86 : sin; g.line(x, y, x + cs * 9, y + sn * 9, c, 2); g.line(x + cs * 2, y + sn * 2, x + cs * 10, y + sn * 10, '#fff'); g.rect(x - 1, y - 1, 3, 3, boss ? gold : '#8a1c34'); } break;
+    case 'fist': { const n = s.stone ? 8 : 5, c = s.stone ? shade(s.body, 0.2) : '#f0e6d0'; g.blk(ux - (n >> 1) + 1, uy - (n >> 1), n, n, c, s.stone ? 2 : 1); if (s.stone) g.rect(ux - 1, uy - 2, 4, 1, shade(c, 0.4)); if (P.glow || P.smear || P.ext > 4) { const e = s.stone ? s.eye : '#8af0ff'; g.rect(ux + n - 2, uy - 3, 1, 7, e); g.rect(ux + n, uy - 1, 1, 3, '#fff'); } break; }
+    case 'bomb': { const x = ux + 3, y = uy - 3; g.blk(x - 3, y - 3, 8, 8, '#2c2c3a', 2); g.rect(x - 1, y - 2, 2, 2, '#8a8aa8'); g.line(x + 2, y - 4, x + 4, y - 7, '#c8a060'); g.rect(x + 4, y - 9, 2, 2, fr % 2 ? '#ffe06a' : '#ff7a2a'); g.set(x + 6, y - 9 + (fr % 2), '#fff'); break; }
+    case 'crossbow': g.rect(ux - 5, uy, 15, 3, '#7a4f2a'); g.rect(ux - 5, uy, 15, 1, '#a8733c'); for (let i = -7; i <= 7; i++) g.rect(ux + 8 - Math.round(i * i / 16), uy + 1 + i, 2, 1, '#aab4c6'); g.line(ux + 5, uy - 6, ux + 3 - P.pull * 1.5, uy + 1, '#f2f2f2'); g.line(ux + 3 - P.pull * 1.5, uy + 1, ux + 5, uy + 8, '#f2f2f2'); if (P.pull) { g.rect(ux - 1, uy - 1, 12, 1, '#e8d8a0'); g.rect(ux + 10, uy - 2, 2, 3, '#fff'); } break;
+    case 'lute': g.blk(ux - 4, uy - 2, 9, 8, '#c87a30', 3); g.rect(ux - 1, uy + 1, 3, 2, '#3a1e10'); g.line(ux + 4, uy - 1, ux + 11, uy - 8, '#7a4420', 2); g.rect(ux + 10, uy - 10, 3, 3, '#e0b060'); g.line(ux - 2, uy + 3, ux + 10, uy - 8, '#fff0c0'); if (P.glow) { g.rect(ux + 5, uy - 13, 1, 5, '#ffe06a'); g.rect(ux + 3, uy - 9, 3, 2, '#ffe06a'); g.rect(ux + 5, uy - 13, 3, 1, '#ffe06a'); } break;
     case 'rapier': if (s.blood) { wl(1, 17, '#a00c24', 4, -1); wl(1, 19, '#ff3a50', 2); wl(3, 18, '#ffc0c8'); wl(-3, 0, '#2a1a20', 2); { const a = W(2, -4), b = W(2, 5); g.line(a[0], a[1], b[0], b[1], gold, 2); } break; } wl(0, 15 + evo, evo >= 3 ? '#ff6a7a' : '#e8e4ee', evo >= 2 ? 2 : 1); wl(1, 5, '#c0203a', 2); { const a = W(2, -2), b = W(2, 2); g.line(a[0], a[1], b[0], b[1], gold); } break;
     case 'greatsword': wl(0, 18, '#c4d0e2', 3); wl(2, 18, '#fff'); { const a = W(2, -4), b = W(2, 4); g.line(a[0], a[1], b[0], b[1], gold, 2); } break;
     case 'holysword': wl(0, 19, '#8fe3ff', 3); wl(1, 20, '#ffffff', 1); { const a = W(2, -4), b = W(2, 4); g.line(a[0], a[1], b[0], b[1], gold, 2); } break;
@@ -1577,6 +1682,7 @@ function paint(key, pose, evo, tint, fr = 0) {
     const L = 6 + Math.round(evo * 0.8); for (let k = -1; k <= 1; k++) { const a = W(2, k * 2), b = W(L, k * 2.4 + 0.5); g.line(a[0], a[1], b[0], b[1], s.aura || (evo >= 3 ? '#ffe08a' : '#f4f4f4'), evo >= 4 ? 2 : 1); }
     if (s.armor) g.rect(ux - 3, uy - 2, 3, 5, shade(s.armor, 0.15));
   }
+  if (s.tower) { const x = bx + w - 2 - (P.smear ? 3 : 0), y = ty - 1; g.blk(x, y, 9, 18, s.tower, 2); g.rect(x, y + 1, 1, 16, gold); g.rect(x + 8, y + 1, 1, 16, gold); g.rect(x + 2, y, 5, 1, gold); g.rect(x + 2, y + 17, 5, 1, gold); g.rect(x + 4, y + 4, 1, 9, '#f4f0e0'); g.rect(x + 2, y + 7, 5, 1, '#f4f0e0'); }
   if (s.shield) { const x = bx + w - 1 - (P.smear ? 4 : 0), y = ty + 4; g.blk(x, y, 7, 9, s.shield, 2); g.rect(x + 3, y + 1, 1, 7, '#e8d28a'); g.rect(x + 1, y + 4, 5, 1, '#e8d28a'); }
 
   // 주위를 도는 구슬
@@ -2136,6 +2242,24 @@ const SKILLFX = {
       fx(1.0, (p) => { const [x, y] = mid(u), b = 1 + Math.abs(Math.sin(p * 14)) * 0.2; glow(0.25 * (1 - p), () => disc(x, y, 26 * b, '#c03080')); for (let k = 0; k < 6; k++) { const a = k * TAU / 6 + p * 6; bmp('heart', x + Math.cos(a) * 18, y + Math.sin(a) * 13 - p * 8, k % 2 ? '#ff4da0' : '#ffa0d0'); } }, { delay: 0.32 + i * 0.09 });
     });
   },
+  // ---- 용사들 ----
+  mend(e) {
+    e.hits.forEach((u, i) => {
+      fx(0.9, (p) => { const a = Math.sin(p * Math.PI); glow(a * 0.3, () => px(u.x - 7, u.y - 70, 14, 70, '#a0c060')); ring(u.x, u.y, 14 * out(p), '#d8ff9a', 1, 0.5); bmp('cross', u.x, u.y - 30 - p * 16, '#aaff8a', p < 0.5 ? 2 : 1, '#fff'); }, { delay: i * 0.08 });
+      for (let k = 0; k < 6; k++) pt(u.x + rnd(-9, 9), u.y - rnd(0, 10), { vy: rnd(-46, -20), life: rnd(0.5, 1), c: pick(['#d8ff9a', '#fff', '#ffe88a']), glow: 1 });
+    });
+  },
+  song(e) {
+    for (let k = 0; k < 3; k++) fx(0.7, (p) => ring(e.x, e.y - 8, e.r * out(p), k % 2 ? '#ffc0f0' : '#ffe06a', 1, 0.55), { delay: k * 0.14, under: true });
+    const note = (x, y, c) => { px(x, y, 3, 2, c); px(x + 2, y - 6, 1, 7, c); px(x + 2, y - 6, 4, 2, c); };
+    for (let k = 0; k < 9; k++) { const a = k * TAU / 9; fx(1.1, (p) => { const r = 8 + 30 * out(p); alpha(1 - p * p, () => note(Math.round(e.x + Math.cos(a + p * 2) * r), Math.round(e.y - 18 + Math.sin(a + p * 2) * r * 0.5 - p * 12), ['#ffe06a', '#ff9ae0', '#8af0ff'][k % 3])); }, { delay: k * 0.04 }); }
+  },
+  palm(e) {
+    e.hits.forEach((u) => {
+      fx(0.35, (p) => { const [x, y] = mid(u); for (let k = 0; k < 8; k++) { const a = k * TAU / 8 + 0.3; ln(x + Math.cos(a) * 6, y + Math.sin(a) * 6, x + Math.cos(a) * (8 + 20 * out(p)), y + Math.sin(a) * (8 + 20 * out(p)), p < 0.4 ? '#fff' : '#8af0ff', p < 0.5 ? 2 : 1); } disc(x, y, 7 * (1 - p), '#fff'); ring(x, y, 24 * out(p), '#5ac8ff', 2, 1); }, { delay: 0.25 });
+      setTimeoutFx(0.27, () => { const [x, y] = mid(u); burst(x, y, 16, ['#fff', '#8af0ff', '#ffe0a0'], { v1: 110 }); shake(0.12); });
+    });
+  },
   // ---- 보스 ----
   quake(e) {
     setTimeoutFx(0.25, () => { shake(0.5); for (let i = 0; i < 40; i++) { const a = rnd(0, TAU), d = rnd(0, e.r); pt(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d * 0.55, { vx: rnd(-20, 20), vy: rnd(-110, -40), g: 260, life: 0.8, c: pick(['#8a6a4a', '#5a4030', '#c0a070']), s: 2 + (i % 3 === 0 ? 1 : 0) }); } });
@@ -2173,7 +2297,10 @@ const PROJ = {
   orb(x, y) { glow(0.35, () => disc(x, y, 7, '#2a70c0')); disc(x, y, 3, '#8ae0ff'); px(x - 1, y - 1, 2, 2, '#fff'); },
   heart(x, y, a, t) { glow(0.3, () => disc(x, y, 7, '#b03080')); bmp('heart', x, y + Math.sin(t * 18) * 2, '#ff5aa8'); },
 };
-const PCOL = { spear: ['#fff', '#ffd27a'], arrow: ['#fff', '#e8d0a0'], dark: ['#c88aff', '#6a2ab0', '#fff'], orb: ['#8ae0ff', '#2a70c0', '#fff'], heart: ['#ff5aa8', '#ffc0e0', '#fff'] };
+PROJ.light = (x, y) => { glow(0.35, () => disc(x, y, 7, '#a08030')); bmp('cross', x, y, '#fff2a0'); };
+PROJ.flask = (x, y, a, t) => { bmp('bomb', x, y, '#2a2a3a', 1, '#8a8aa0', '#c98f22'); if (Math.sin(t * 40) > 0) px(x + 2, y - 5, 2, 2, '#ffd04a'); };
+PROJ.note = (x, y, a, t) => { const o = Math.round(Math.sin(t * 14) * 3), c = Math.sin(t * 9) > 0 ? '#ffe06a' : '#ff9ae0'; px(x - 1, y + o, 3, 2, c); px(x + 1, y + o - 6, 1, 7, c); px(x + 1, y + o - 6, 4, 2, c); };
+const PCOL = { light: ['#fff2a0', '#ffd24d', '#fff'], flask: ['#ffd04a', '#ff7a2a', '#fff'], note: ['#ffe06a', '#ff9ae0', '#fff'], spear: ['#fff', '#ffd27a'], arrow: ['#fff', '#e8d0a0'], dark: ['#c88aff', '#6a2ab0', '#fff'], orb: ['#8ae0ff', '#2a70c0', '#fff'], heart: ['#ff5aa8', '#ffc0e0', '#fff'] };
 
 // =====================================================================
 //  진행과 그리기
@@ -2215,7 +2342,7 @@ function handle(e) {
       else fx(0.2, (p) => arc(x - f * 10, y, u.def.boss ? 26 : 15, f > 0 ? -1.4 : -1.75, f > 0 ? 1.2 : -4.3, p, c, u.def.boss ? 4 : 2));
       burst(x, y, 6, ['#fff', c], { v1: 70 }); if (u.def.boss) shake(0.1); break;
     }
-    case 'proj': { const [x0, y0] = mid(e.u), k = e.kind; fx(e.dur, (p) => { const [x, y] = mid(e.tgt), lob = k === 'spear' || k === 'arrow' ? Math.sin(p * Math.PI) * 7 : 0, cx = x0 + (x - x0) * p, cy = y0 + (y - y0) * p - lob; PROJ[k](cx, cy, Math.atan2(y - y0, x - x0), T); if (k !== 'spear' && k !== 'arrow' && Math.random() < 0.6) pt(cx, cy, { life: 0.3, c: PCOL[k][0] }); }); break; }
+    case 'proj': { const [x0, y0] = mid(e.u), k = e.kind; fx(e.dur, (p) => { const [x, y] = mid(e.tgt), lob = k === 'spear' || k === 'arrow' ? Math.sin(p * Math.PI) * 7 : k === 'flask' ? Math.sin(p * Math.PI) * 26 : 0, cx = x0 + (x - x0) * p, cy = y0 + (y - y0) * p - lob; PROJ[k](cx, cy, Math.atan2(y - y0, x - x0), T); if (k !== 'spear' && k !== 'arrow' && Math.random() < 0.6) pt(cx, cy, { life: 0.3, c: PCOL[k][0] }); }); break; }
     case 'impact': { const [x, y] = mid(e.tgt); burst(x, y, 8, PCOL[e.kind], { v1: 60, g: 30 }); if (e.kind === 'dark' || e.kind === 'orb') fx(0.2, (p) => ring(x, y, 4 + 9 * p, PCOL[e.kind][0], 1, 1)); break; }
     case 'skill': {
       const c = e.job ? e.job.color : '#ffd27a';
@@ -2267,7 +2394,7 @@ function drawUnit(u) {
   if (u.dead) return;
 
   // 상태 표시
-  const top = y - (u.def.boss ? 78 : u.key === 'wizard' ? 46 : 42) , [mx, my] = mid(u);
+  const top = y - (u.def.boss ? 78 : u.key === 'wizard' || u.key === 'priest' ? 46 : 42) , [mx, my] = mid(u);
   if (u.cc) {
     const k = u.cc.kind;
     if (k === 'freeze') { alpha(0.55, () => { px(x - 11 * big, y - 33 * big, 22 * big, 34 * big, '#8fdcff'); }); px(x - 11 * big, y - 33 * big, 22 * big, 1, '#fff'); px(x - 11 * big, y - 33 * big, 1, 34 * big, '#e8fbff'); ln(x - 7, y - 26, x, y - 33, '#fff'); ln(x + 2, y - 8, x + 9, y - 16, '#fff'); }
@@ -2496,7 +2623,7 @@ const SFX = {
 };
 function coins(s, t, n) { for (let i = 0; i < n; i++) { const d = i * 0.055 + Math.random() * 0.03; s.tone(t + d, [1319, 1568, 1760, 2093][i % 4], 0.07, { w: 0.5, v: 0.07 }); } }
 // 스킬 이펙트(fx)별 소리
-const SKILL_SFX = { net: 'shoot', bomb: 'boom', pierce: 'blade', shadow: 'dark', shield: 'holy', quake: 'boom', meteor: 'boom', moonfall: 'boom', holy: 'holy', holyblade: 'blade', heart: 'charm', rose: 'charm', kiss: 'charm', hypno: 'charm', roar: 'howl', moon: 'howl', bats: 'dark', soul: 'dark', bloodveil: 'dark', bloodslash: 'blade', claw: 'blade', curse: 'fire', ice: 'ice', lightning: 'bolt' };
+const SKILL_SFX = { mend: 'holy', song: 'coin', palm: 'hit', net: 'shoot', bomb: 'boom', pierce: 'blade', shadow: 'dark', shield: 'holy', quake: 'boom', meteor: 'boom', moonfall: 'boom', holy: 'holy', holyblade: 'blade', heart: 'charm', rose: 'charm', kiss: 'charm', hypno: 'charm', roar: 'howl', moon: 'howl', bats: 'dark', soul: 'dark', bloodveil: 'dark', bloodslash: 'blade', claw: 'blade', curse: 'fire', ice: 'ice', lightning: 'bolt' };
 const skillSound = (e) => SKILL_SFX[e.sk.fx] || 'blade';
 
 // ===================== 재생 관리 =====================
@@ -2915,11 +3042,67 @@ if (C.url) { root.addEventListener('online', flush); flush(); }
 </script>
 <script>
 // =====================================================================
+//  튜토리얼 안내 화면: 설명할 곳만 밝게 남기고 말풍선을 띄움 (진행 순서는 game.js)
+// =====================================================================
+(function (root) {
+'use strict';
+const SKIP = new Error('tutorial-skip');
+let el = null, target = null, timer = 0, fail = null;
+function build() {
+  el = document.createElement('div'); el.id = 'tutor'; el.className = 'hidden';
+  el.innerHTML = `<i class="tt-dim"></i><i class="tt-dim"></i><i class="tt-dim"></i><i class="tt-dim"></i><i class="tt-hole"></i>
+    <div class="tt-box"><img class="tt-face" src="${root.SPRITES.symbol('joker', 'face')}" alt=""><div class="tt-main"><small class="tt-step"></small><p class="tt-text"></p><div class="tt-btns"><button class="tt-skip">건너뛰기</button><button class="tt-next primary">다음</button></div></div></div>`;
+  document.body.appendChild(el);
+  el.querySelector('.tt-skip').onclick = () => { const f = fail; if (f) f(SKIP); };
+}
+function place() {                                // 대상이 움직이거나 화면이 바뀌어도 따라감
+  const vw = document.documentElement.clientWidth, vh = root.innerHeight, t = target && document.querySelector(target), P = 5;
+  let x0 = vw / 2, x1 = x0, y0 = vh / 2, y1 = y0;
+  if (t) { const r = t.getBoundingClientRect(); x0 = Math.max(0, r.left - P); x1 = Math.min(vw, r.right + P); y0 = Math.max(0, Math.min(vh, r.top - P)); y1 = Math.max(y0, Math.min(vh, r.bottom + P)); }
+  const put = (e, l, tp, w, h) => { e.style.left = l + 'px'; e.style.top = tp + 'px'; e.style.width = Math.max(0, w) + 'px'; e.style.height = Math.max(0, h) + 'px'; };
+  const d = el.querySelectorAll('.tt-dim'), hole = el.querySelector('.tt-hole'), box = el.querySelector('.tt-box');
+  put(d[0], 0, 0, vw, y0); put(d[1], 0, y1, vw, vh - y1); put(d[2], 0, y0, x0, y1 - y0); put(d[3], x1, y0, vw - x1, y1 - y0);
+  put(hole, x0, y0, x1 - x0, y1 - y0); hole.style.visibility = t ? 'visible' : 'hidden';
+  const h = box.offsetHeight, below = vh - y1 >= y0;
+  box.style.top = Math.max(6, Math.min(vh - h - 6, t ? (below ? y1 + 12 : y0 - h - 12) : (vh - h) / 2)) + 'px';
+}
+function show(sel, html, step) {
+  if (!el) build();
+  target = sel; el.querySelector('.tt-text').innerHTML = html; el.querySelector('.tt-step').textContent = step;
+  const t = sel && document.querySelector(sel);
+  if (t) t.scrollIntoView({ block: 'center' });
+  el.classList.remove('hidden'); place(); clearInterval(timer); timer = setInterval(place, 50);
+}
+function hide() { clearInterval(timer); if (el) el.classList.add('hidden'); fail = null; }
+const TUTOR = {
+  SKIP, hide,
+  // 설명만: '다음'을 누르면 넘어감
+  say(sel, html, step, label = '다음') {
+    return new Promise((res, rej) => {
+      show(sel, html, step); fail = (e) => { hide(); rej(e); };
+      el.classList.remove('act');
+      const b = el.querySelector('.tt-next'); b.textContent = label; b.onclick = () => { hide(); res(); };
+    });
+  },
+  // 직접 해보기: 밝은 곳만 눌림. busy() 동안은 안내를 숨기고, done() 이 되면 넘어감
+  act(sel, html, step, busy, done) {
+    return new Promise((res, rej) => {
+      show(sel, html, step); el.classList.add('act');
+      const iv = setInterval(() => { if (busy()) hide(); if (!busy() && done()) { clearInterval(iv); hide(); res(); } }, 60);
+      fail = (e) => { clearInterval(iv); hide(); rej(e); };
+    });
+  },
+};
+root.TUTOR = TUTOR;
+})(window);
+</script>
+<script>
+// =====================================================================
 //  슬롯 소환술사 - 화면과 진행 (슬롯, 군단, 강화소, 랭킹)
 // =====================================================================
 (() => {
 'use strict';
-const D = window.GAME_DATA, C = D.config, E = D.economy, K = window.CORE, SP = window.SPRITES, V = window.VIEW, A = window.AUDIO, CAB = window.CABINET, ON = window.ONLINE;
+const D = window.GAME_DATA, C = D.config, E = D.economy, K = window.CORE, SP = window.SPRITES, V = window.VIEW, A = window.AUDIO, CAB = window.CABINET, ON = window.ONLINE, TU = window.TUTOR;
 const { evoIndex, jobsOf, unitName, skillsOf, scaleSkill, unitStats, evaluateGrid, spinCost, upCost, maxSlots, unitPower, armyPower, stagePower } = K;
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -2940,7 +3123,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장 불가 환경 */ } },
   del(k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } },
 };
-const save = () => { if (S && !S.busy && !S.ended) store.set(KEY_RUN, { ...S, rng: rng.s }); };
+const save = () => { if (S && !S.busy && !S.ended && !S.tut) store.set(KEY_RUN, { ...S, rng: rng.s }); };
 const ranks = () => store.get(KEY_RANK, []);
 const sortRank = (l) => l.sort((a, b) => b.cleared - a.cleared || b.score - a.score);
 const best = () => ranks().reduce((m, r) => Math.max(m, r.cleared), 0);
@@ -2991,7 +3174,7 @@ function render() {
   const af = st.affix && D.affixes[st.affix];
   $('#stage-info').innerHTML =
     `<div class="si-row"><span class="si-title${st.boss ? ' boss' : ''}">${st.boss ? '👑 보스전' : '적 웨이브'}</span>` +
-    Object.entries(groups).map(([id, g]) => { const h = D.heroes[id]; return `<span class="chip${h.boss ? ' boss' : ''}" title="${h.name} (${CLS_LABEL[h.cls]})">${face(id)}<small>${g.n > 1 ? `×${g.n} ` : ''}Lv${g.lv}</small></span>`; }).join('') + '</div>' +
+    Object.entries(groups).map(([id, g]) => { const h = D.heroes[id]; return `<span class="chip${h.boss ? ' boss' : ''}" data-hero="${id}" title="${h.name} (${CLS_LABEL[h.cls]})">${dex.h[id] || S.tut ? '' : '<em class="new">NEW</em>'}${face(id)}<small>${g.n > 1 ? `×${g.n} ` : ''}Lv${g.lv}</small></span>`; }).join('') + '</div>' +
     `<div class="si-row si-sub"><span>📍 ${st.biome.name}</span>${af ? `<span class="affix">${af.icon} ${af.name}: ${af.desc}</span>` : ''}<span class="si-reward">승리 ${st.reward}G</span></div>` +
     powerRow(armyPower(S.army, S.up), stagePower(st));
 
@@ -3208,7 +3391,7 @@ async function spin() {
   clearHighlights(); $('#result-text').innerHTML = '회전 중...';
   pullLever(); $('#machine').classList.add('spinning'); marquee('SPIN!', 'run'); render();
   await sleep(450);
-  const next = [0, 1, 2].map(() => Array.from({ length: 5 }, () => K.rollSymbol(rng)));
+  const next = S.script && S.script.length ? S.script.shift() : [0, 1, 2].map(() => Array.from({ length: 5 }, () => K.rollSymbol(rng)));
   const vis = next.map((r) => r.slice(1, 4)), reach = isReach(vis);
   let k = 0; const ticking = setInterval(() => A.sfx('tick', k++), 95);
   await Promise.all(vis.map((v, c) => animateSpin(c, v, S.reels[c].slice(1, 4), [2000, 2800, reach ? 5600 : 3600][c], reach && c === 2).then(() => {
@@ -3405,6 +3588,10 @@ async function finishBattle(b, st) {
   A.music(null); A.sfx(b.over.win ? 'victory' : 'defeat');
   const mine = b.units.filter((u) => u.side === 0), total = mine.reduce((s, u) => s + u.dealt, 0) || 1;
   const mvp = '<div class="mvp">' + mine.sort((x, y) => y.dealt - x.dealt).slice(0, 4).map((u) => `<div>${unitDot(u.src, 'mini')}<span><b>${u.name}</b><i style="width:${Math.max(3, u.dealt / (mine[0].dealt || 1) * 100)}%"></i><small>피해 ${fmt(u.dealt)} (${Math.round(u.dealt / total * 100)}%)</small></span></div>`).join('') + '</div>';
+  if (S.tut) {                                    // 연습 전투: 보상과 생명은 없음
+    await askChoice(b.over.win ? '🏆 연습 전투 승리!' : '연습 전투 끝', mvp, [{ label: '계속', value: 1, cls: 'primary' }]);
+    $('#battle').classList.add('hidden'); S.fought = true; S.busy = false; A.music('slot'); render(); return;
+  }
   if (b.over.win) {
     const R = D.score, pts = R.perStage + (st.boss ? R.bossBonus : 0) + Math.round((C.battleTimeLimit - b.time) * R.perSecondLeft);
     S.gold += st.reward; S.score += pts;
@@ -3499,8 +3686,8 @@ async function copy(text) {
 const KEY_DEX = 'slot-summoner-dex';
 const dex = { m: {}, j: {}, h: {}, ...store.get(KEY_DEX, {}) };
 const dexSave = () => store.set(KEY_DEX, dex);
-function dexUnit(u) { dex.m[u.type] = Math.max(dex.m[u.type] ?? 0, evoIndex(u.lv)); u.jobs.forEach((j) => (dex.j[`${u.type}.${j}`] = 1)); dexSave(); }
-function dexHeroes(st) { st.enemies.forEach((e) => { if (!dex.h[e.id]) dex.h[e.id] = st.n; }); dexSave(); }
+function dexUnit(u) { if (S.tut) return; dex.m[u.type] = Math.max(dex.m[u.type] ?? 0, evoIndex(u.lv)); u.jobs.forEach((j) => (dex.j[`${u.type}.${j}`] = 1)); dexSave(); }
+function dexHeroes(st) { if (S.tut) return; st.enemies.forEach((e) => { if (!dex.h[e.id]) dex.h[e.id] = st.n; }); dexSave(); }
 const HERO_ORDER = Object.keys(D.heroes);
 const dexCount = () => `${Object.keys(dex.m).length + Object.keys(dex.h).length}/${TYPE_ORDER.length + HERO_ORDER.length}`;
 async function showDex() {
@@ -3523,10 +3710,10 @@ function dexMonster(t) {
     <div class="dex-evo">${D.evolution.map((e, i) => `<div class="${i <= top ? '' : 'unknown'}" style="--evo:${e.color}">${dot(t, i, null, 'idle', 'dexdot')}<b>${i <= top ? m.stages[i] : '???'}</b><small>Lv${i * C.levelsPerEvolution + 1}</small></div>`).join('')}</div>
     <h4>직업과 스킬</h4>${D.jobs[t].map((j) => (dex.j[`${t}.${j.id}`] ? `<div class="sk-row"><b style="color:${j.color}">${j.icon} ${j.titles[0]}${j.cc ? ' <em class="cc-badge">CC 특화</em>' : ''}</b><small><b>${j.skill.name}</b> · ${j.skill.desc}</small></div>` : '<div class="sk-row unknown"><b>???</b><small>이 직업을 고르면 공개됩니다</small></div>')).join('')}`, [{ label: '도감으로', value: 0 }], 'dex');
 }
-function dexHero(id) {
+function dexHero(id, back = '도감으로') {
   const h = D.heroes[id], weak = { melee: '마법', ranged: '근접', magic: '원거리' }[h.cls];
   return askChoice(h.name, `<div class="dex-hero">${dot(id, 0, null, 'idle', 'big')}</div><p>${h.boss ? '<b style="color:#ff6b6b">👑 보스</b> · ' : ''}<b>${CLS_LABEL[h.cls]}</b> · 약점 <b class="gold">${weak}</b></p>
-    <p>기본 체력 ${fmt(h.hp * C.hpScale)} · 공격력 ${h.atk}</p>${h.skill ? `<div class="sk-row"><b class="gold">${h.skill.name}</b><small>${skillText(h.skill, 1)}</small></div>` : ''}<p class="hint">처음 만난 곳: STAGE ${dex.h[id]}</p>`, [{ label: '도감으로', value: 0 }], 'dex');
+    <p>기본 체력 ${fmt(h.hp * C.hpScale)} · 공격력 ${h.atk}</p>${h.skill ? `<div class="sk-row"><b class="gold">${h.skill.name}</b>${h.skill.desc ? `<small>${h.skill.desc}</small>` : ''}<small>${skillText(h.skill, 1)}</small></div>` : ''}<p class="hint">${dex.h[id] ? `처음 만난 곳: STAGE ${dex.h[id]}` : '처음 만나는 적입니다!'}</p>`, [{ label: back, value: 0 }], 'dex');
 }
 async function soundMenu() {
   const L = ['끔', '작게', '보통'];
@@ -3545,17 +3732,62 @@ async function startMenu(canClose) {
       `<p>100스테이지, 어디까지 갈 수 있을까?<br>최고 기록 <b class="gold">${best()}</b> 스테이지</p>`,
       [...(canClose ? [{ label: '▶ 계속하기', value: 'close', cls: 'primary' }] : []),
         { label: canClose ? '🎲 처음부터 새로 시작' : '⚔️ 도전 시작', value: 'new', cls: canClose ? '' : 'primary' },
+        { label: `🎓 튜토리얼${ranks().length || dexCount()[0] !== '0' ? '' : ' <em class="cc-badge">처음이라면 추천</em>'}`, value: 'tut' },
         { label: `📖 도감 <small class="dex-n">${dexCount()}</small>`, value: 'dex' }, { label: '🏆 랭킹', value: 'rank' }, { label: '❓ 게임 방법', value: 'help' }, { label: '🔊 소리 설정', value: 'sound' },
         ...(playing && S.stage > 1 ? [{ label: '🏳️ 여기서 끝내고 기록 남기기', value: 'quit' }] : [])]);
     if (v === 'close') return;
     if (v === 'rank') { await showRanks(); continue; }
     if (v === 'dex') { await showDex(); continue; }
+    if (v === 'tut') { if (await tutorial() === 'start') { newRun(); return; } continue; }
     if (v === 'sound') { await soundMenu(); continue; }
     if (v === 'help') { await help(); continue; }
     if (v === 'quit') { if (await askChoice('도전 종료', '<p>지금까지의 기록을 남기고 끝낼까요?</p>', [{ label: '끝내기', value: true, cls: 'primary' }, { label: '취소', value: false }])) { endRun(S.stage - 1); return; } continue; }
     if (playing && S.stage > 1 && !(await askChoice('새 도전', `<p>진행 중인 STAGE ${S.stage} 도전이 기록 없이 사라집니다.</p>`, [{ label: '새로 시작', value: true, cls: 'primary' }, { label: '취소', value: false }]))) continue;
     newRun(); return;
   }
+}
+// ===================== 튜토리얼 =====================
+// 진행 중인 도전은 그대로 두고 연습용 판(S.tut)으로 잠깐 바꿔서 진행. 기록·도감에는 남지 않음
+async function tutorial() {
+  const keep = { S, rng }, m = 'mage', v = 'vampire', u = 'succubus', g = 'goblin', w = 'werewolf', j = 'joker';
+  rng = K.makeRng(K.hash('tutorial'));
+  S = {
+    v: 2, tut: true, code: 'TUTOR', stage: 1, gold: 500, lives: C.lives, army: [], up: {}, uid: 1, score: 0, attempt: 0,
+    spinCount: 0, nudges: C.nudgesPerStage, pending: null, busy: false, jackpots: 0,
+    reels: [[m, v, u, g, w], [w, g, m, v, u], [u, w, v, m, g]],
+    script: [                                     // 릴별 [위 숨김, 보이는 3칸, 아래 숨김]
+      [[v, m, g, w, u], [m, v, g, u, w], [g, u, g, m, v]],
+      [[m, j, w, w, v], [u, w, g, g, m], [v, w, w, w, u]],
+    ],
+  };
+  showRun('연습용 판입니다. 안내를 따라 해보세요.');
+  try { await lesson(); return await askChoice('🎉 튜토리얼 완료!', `<p>이제 준비가 끝났습니다.<br>100스테이지 중 어디까지 갈 수 있을까요?</p>`, [...(keep.S.ended || keep.S.stage === 1 && !keep.S.spinCount ? [{ label: '⚔️ 도전 시작', value: 'start', cls: 'primary' }] : []), { label: '메뉴로', value: 'menu' }]); }
+  catch (e) { if (e !== TU.SKIP) throw e; return 'skip'; }
+  finally { TU.hide(); S = keep.S; rng = keep.rng; A.music('slot'); showRun(`<b>STAGE ${S.stage}</b>부터 이어서 진행합니다.`); window.scrollTo(0, 0); }
+}
+async function lesson() {
+  let n = 0; const N = 13, busy = () => S.busy, step = () => `${++n} / ${N}`;
+  const say = (sel, html, label) => TU.say(sel, html, step(), label), act = (sel, html, done) => TU.act(sel, html, step(), busy, done);
+  await say(null, '어서 와! 난 안내를 맡은 <b>JOKER</b>야. 슬롯으로 몬스터를 모아 <b>용사들의 100스테이지</b>를 돌파하는 게임이지. 직접 해보면서 배워보자!', '좋아!');
+  await say('#stage-info', '이번에 싸울 <b>적</b>이야. 아래 막대로 <b>전투력</b>을 비교할 수 있어. 적 그림을 누르면 약점과 스킬도 볼 수 있지.');
+  await act('#btn-spin', '먼저 몬스터를 소환하자. <b>스핀</b>을 눌러봐! 레버를 당겨도 똑같아.', () => !!S.pending);
+  await act('#btn-confirm', '가운데 줄에 <b>고블린 3칸</b>! 한 줄마다 그 몬스터가 <b>+1레벨</b>이야. <b>확정</b>을 눌러 소환하자.', () => S.army.length > 0);
+  await act('#btn-spin', '한 번 더! 같은 스테이지에서는 돌릴수록 <b>스핀 값이 비싸져</b>. 스테이지가 바뀌면 처음 값으로 돌아와.', () => !!S.pending);
+  await say('#slot', '<b>JOKER</b>는 어떤 몬스터로도 쳐주는 만능 칸이야. 지금은 늑대인간 3줄인데... 한 칸만 움직이면 더 커지겠는걸?');
+  await act('[data-nudge="1"][data-dir="down"]', '스테이지마다 딱 한 번 <b>칸을 움직일 수</b> 있어. 가운데 릴을 <b>아래로</b> 내려봐!', () => S.nudges === 0);
+  await act('#btn-confirm', '<b>5라인 당첨!</b> 5라인부터는 보상이 <b>2배</b>야. 확정하면 늑대인간이 Lv10! <b>Lv6</b>부터 5레벨마다 진화하면서 <b>직업</b>을 골라. 마음에 드는 걸로 골라봐.', () => !S.pending && S.army.some((x) => x.jobs.length));
+  await say('#roster', '여기가 네 <b>군단</b>이야. 그림을 누르면 능력과 스킬이 나와. 같은 직업을 또 고르면 스킬이 강해지고, 남는 몬스터는 팔 수도 있어.');
+  await act('[data-shop="atk"]', '남은 골드는 <b>강화소</b>에서 쓰자. <b>공격 훈련</b>을 눌러봐. 모든 몬스터가 계속 강해져!', () => (S.up.atk || 0) > 0);
+  await say(null, '싸우기 전에 <b>상성</b>! <b>근접 ▶ 원거리 ▶ 마법 ▶ 근접</b> 순서로 강해서 피해를 1.5배 줘. 적을 보고 누구를 키울지 정하면 좋아.');
+  await act('#btn-battle', '전투는 <b>자동</b>이야. 위쪽 <b>x1</b>을 누르면 빨라져. 자, <b>전투 시작!</b>', () => S.fought);
+  await say(null, '잘했어! 마지막으로, <b>5스테이지마다 보스</b>가 나오고 생명은 <b>3개</b>뿐이야. 끝나면 기록을 랭킹에 올려 친구들과 겨뤄봐!', '끝내기');
+}
+// 저장된 판(S)을 화면에 다시 그림
+function showRun(text) {
+  clearHighlights(); marquee('PULL LEVER');
+  S.reels.forEach((r, c) => setStrip(c, r.slice(1, 4)));
+  if (S.pending) { drawHighlights(S.pending.hits); $('#result-text').innerHTML = describeResult(S.pending); } else $('#result-text').innerHTML = text;
+  render();
 }
 const help = () => askChoice('게임 방법', `<div class="help">
   <p><b>목표</b> 생명 ${C.lives}개로 100스테이지 중 최대한 멀리 가서 기록을 겨룹니다. 생명은 회복되지 않습니다.</p>
@@ -3597,7 +3829,8 @@ $('#btn-sound').onclick = () => { const v = A.get('bgm') || A.get('sfx') ? 0 : 2
 soundIcon();
 // 일반 버튼 소리 (따로 소리가 나는 버튼은 제외)
 document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled && !b.matches('#btn-spin, #btn-battle, [data-nudge], [data-row], [data-shop]')) A.sfx('click'); });
-$('#btn-menu').onclick = () => { if (S && !S.busy) startMenu(true); };
+$('#stage-info').onclick = (e) => { const c = e.target.closest('[data-hero]'); if (c && S && !S.busy) dexHero(c.dataset.hero, '닫기'); };
+$('#btn-menu').onclick = () => { if (S && !S.busy && !S.tut) startMenu(true); };
 $('#nudge-row').onclick = (e) => { const b = e.target.closest('button[data-nudge]'); if (b) nudgeColumn(+b.dataset.nudge, b.dataset.dir); };
 $('#row-nudge').onclick = (e) => { const b = e.target.closest('button[data-row]'); if (b) nudgeRow(+b.dataset.row, b.dataset.dir); };
 $('#shop').onclick = (e) => { const b = e.target.closest('button[data-shop]'); if (b) buy(b.dataset.shop); };
@@ -3616,10 +3849,7 @@ const saved = store.get(KEY_RUN, null);
 if (saved && saved.v === 2) {
   S = saved; rng = K.makeRng(0); rng.s = saved.rng; delete S.rng; S.busy = false;
   S.army.forEach(dexUnit); A.music('slot');
-  S.reels.forEach((r, c) => setStrip(c, r.slice(1, 4)));
-  if (S.pending) { drawHighlights(S.pending.hits); $('#result-text').innerHTML = describeResult(S.pending); }
-  else $('#result-text').innerHTML = `<b>STAGE ${S.stage}</b>부터 이어서 진행합니다.`;
-  render();
+  showRun(`<b>STAGE ${S.stage}</b>부터 이어서 진행합니다.`);
 } else {
   newRun(randCode());
   startMenu(false);
