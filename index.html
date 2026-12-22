@@ -450,6 +450,26 @@ input, b, em, i, span { font-synthesis: none; }
 .best-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; }
 #modal-box.menu .btn-col { flex-direction: row; flex-wrap: wrap; } #modal-box.menu .btn-col button { flex: 1 1 100%; } #modal-box.menu .btn-col button.half { flex: 1 1 calc(50% - 4px); padding-left: 4px; padding-right: 4px; }
 html, #modal-box, .ranks { scrollbar-color: #6b58a0 #17112a; scrollbar-width: thin; }
+
+/* 전투 결과표 */
+.bstats { margin-top: 8px; text-align: left; }
+.bs-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+.bs-tabs button { min-height: 32px; font-size: 12px; font-family: var(--f12); opacity: .6; }
+.bs-tabs button.on { opacity: 1; background: #6b58a0; color: #fff; }
+.bs-list { max-height: 44vh; max-height: 44dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 2px; }
+.bs-list[hidden] { display: none; }
+.bs-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 10px; background: #0003; }
+.bs-row.mvp-row { background: #ffd24d22; box-shadow: inset 0 0 0 2px #ffd24d; }
+.bs-row.down .dot { filter: grayscale(1); opacity: .6; }
+.bs-info { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 12px; font-family: var(--f12); }
+.bs-info b { display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bs-info b small { color: #ff8a8a; }
+.bs-info small { opacity: .8; } .bs-info small .g { color: #8ad0ff; }
+.mvp-badge { font-style: normal; font-size: 10px; font-family: var(--f10); line-height: 10px; padding: 2px 4px; border-radius: 4px; background: #ffd24d; color: #2a1a10; }
+.bs-bar { display: flex; height: 4px; margin: 2px 0 1px; border-radius: 2px; overflow: hidden; background: #ffffff1a; }
+.bs-bar i { display: block; height: 100%; }
+.bs-bar .d { background: #ff9a4a; } .bs-bar .t { background: #ff5a6a; } .bs-bar .g { background: #5ab0ff; }
+.bs-note { margin: 6px 0 0; font-size: 12px; font-family: var(--f12); }
 </style>
 </head>
 <body>
@@ -1215,7 +1235,7 @@ class Battle {
       const u = {
         side, shield: 0, cd: 0.2 + this.rng() * 0.5, busy: 0, cc: null, ccCount: 0, ccDecay: 0,
         dots: [], haste: 0, hasteT: 0, guard: 0, guardT: 0, vuln: 0, vulnT: 0,
-        anim: 'idle', animT: 0, dead: false, deadT: 0, face: side ? -1 : 1, hurt: 0, dealt: 0, ...o,
+        anim: 'idle', animT: 0, dead: false, deadT: 0, face: side ? -1 : 1, hurt: 0, dealt: 0, taken: 0, blocked: 0, ...o,   // 준 피해 / 받은 피해(체력) / 막은 피해(보호막·방어)
       };
       u.maxHp = u.hp = o.st.hp;
       u.range = o.st.range * K + (o.def.boss ? 8 : 0);
@@ -1273,17 +1293,21 @@ class Battle {
     if (crit) m *= 2;
     if (t.cc && t.cc.kind === 'sleep' && !o.flat) { m *= C.sleepWakeBonus; t.cc = null; }
     if (t.vulnT > 0) m *= 1 + t.vuln;
-    if (t.guardT > 0) m *= 1 - t.guard;
-    if (t.side === 1 && this.affix.guard) m *= 1 - this.affix.guard;
+    let g = 1;                                     // 방어 태세·적 특성으로 줄어든 비율
+    if (t.guardT > 0) g *= 1 - t.guard;
+    if (t.side === 1 && this.affix.guard) g *= 1 - this.affix.guard;
+    m *= g;
     const total = this.hit(src, t, Math.max(1, Math.round(src.st.atk * mult * m * (0.9 + this.rng() * 0.2))), { aff, skill: !!o.skill, dot: !!o.flat, crit });
     if (M.leech && !src.dead) src.hp = Math.min(src.maxHp, src.hp + total * M.leech);
+    if (g < 1 && g > 0) t.blocked += Math.round(total * (1 / g - 1));
     if (t.side === 0 && src.side === 1 && this.mods.thorn && !o.flat && !src.dead) this.hit(t, src, Math.max(1, Math.round(total * this.mods.thorn)), { aff: 1, dot: true });
     return total;
   }
   // 계산이 끝난 피해를 실제로 입힘
   hit(src, t, dmg, info) {
     const total = dmg;
-    if (t.shield > 0) { const a = Math.min(t.shield, dmg); t.shield -= a; dmg -= a; }
+    if (t.shield > 0) { const a = Math.min(t.shield, dmg); t.shield -= a; dmg -= a; t.blocked += a; }
+    t.taken += Math.min(Math.max(0, t.hp), dmg);
     t.hp -= dmg; t.hurt = 0.12; src.dealt += total;
     this.ev('dmg', { u: t, n: total, ...info });
     if (t.hp <= 0 && t.side === 0 && this.revives > 0) {   // 불사조의 깃털
@@ -3763,8 +3787,8 @@ function startBattle() {
 }
 async function finishBattle(b, st) {
   A.music(null); A.sfx(b.over.win ? 'victory' : 'defeat');
-  const mine = b.units.filter((u) => u.side === 0), total = mine.reduce((s, u) => s + u.dealt, 0) || 1;
-  const mvp = '<div class="mvp">' + mine.sort((x, y) => y.dealt - x.dealt).slice(0, 4).map((u) => `<div>${unitDot(u.src, 'mini')}<span><b>${u.name}</b><i style="width:${Math.max(3, u.dealt / (mine[0].dealt || 1) * 100)}%"></i><small>피해 ${fmt(u.dealt)} (${Math.round(u.dealt / total * 100)}%)</small></span></div>`).join('') + '</div>';
+  const mine = b.units.filter((u) => u.side === 0);
+  const mvp = battleStats(b);
   if (S.tut) {                                    // 연습 전투: 보상과 생명은 없음
     await askChoice(b.over.win ? '🏆 연습 전투 승리!' : '연습 전투 끝', mvp, [{ label: '계속', value: 1, cls: 'primary' }]);
     $('#battle').classList.add('hidden'); S.fought = true; S.busy = false; A.music('slot'); render(); return;
@@ -4056,11 +4080,34 @@ const help = () => askChoice('게임 방법', `<div class="help">
   <p><b>상성</b> 근접 ▶ 원거리 ▶ 마법 ▶ 근접 (유리하면 피해 1.5배)</p></div>`, [{ label: '닫기', value: 0 }]);
 
 // ===================== 모달 / 떠오르는 글자 =====================
+// 전투 결과표: 아군·적 모두의 준 피해, 받은 피해(막은 피해 포함), MVP
+const merit = (u) => u.dealt + (u.taken + u.blocked) * 0.5;      // MVP 점수: 준 피해 + 버틴 피해의 절반
+function battleStats(b) {
+  const side = (s) => {
+    const list = b.units.filter((u) => u.side === s).sort((x, y) => merit(y) - merit(x));
+    const maxD = Math.max(1, ...list.map((u) => u.dealt)), maxT = Math.max(1, ...list.map((u) => u.taken + u.blocked));
+    const sumD = list.reduce((a, u) => a + u.dealt, 0) || 1;
+    return `<div class="bs-list" data-pane="${s}"${s ? ' hidden' : ''}>` + list.map((u, i) => {
+      const pic = s ? dot(u.key, 0, null, 'idle', 'mini') : unitDot(u.src, 'mini'), hurt = u.taken + u.blocked;
+      return `<div class="bs-row${i ? '' : ' mvp-row'}${u.dead ? ' down' : ''}">${pic}<span class="bs-info">`
+        + `<b>${i ? '' : '<em class="mvp-badge">MVP</em>'}${u.name}${u.dead ? ' <small>쓰러짐</small>' : ''}</b>`
+        + `<span class="bs-bar"><i class="d" style="width:${u.dealt / maxD * 100}%"></i></span><small>준 피해 ${fmt(u.dealt)} (${Math.round(u.dealt / sumD * 100)}%)</small>`
+        + `<span class="bs-bar"><i class="t" style="width:${u.taken / maxT * 100}%"></i><i class="g" style="width:${u.blocked / maxT * 100}%"></i></span>`
+        + `<small>받은 피해 ${fmt(hurt)}${u.blocked ? ` <span class="g">(막음 ${fmt(u.blocked)})</span>` : ''}</small></span></div>`;
+    }).join('') + '</div>';
+  };
+  return `<div class="bstats"><div class="bs-tabs"><button type="button" data-tab="0" class="on">아군</button><button type="button" data-tab="1">적</button></div>${side(0)}${side(1)}`
+    + '<p class="hint bs-note">받은 피해 = 체력이 깎인 피해 + 막은 피해(보호막·방어로 막음)</p></div>';
+}
 function askChoice(title, body, options, cls = '', before) {
   return new Promise((res) => {
     const box = $('#modal-box'); box.className = cls;
     box.innerHTML = `<h3>${title}</h3>${body}<div class="btn-col">${options.map((o, i) => `<button data-i="${i}" class="${o.cls || ''}">${o.label}</button>`).join('')}</div>`;
     $('#modal').classList.remove('hidden'); box.scrollTop = 0;
+    box.querySelectorAll('[data-tab]').forEach((t) => (t.onclick = () => {      // 결과표 아군/적 탭
+      box.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === t));
+      box.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== t.dataset.tab; });
+    }));
     box.querySelectorAll('button[data-i]').forEach((b) => (b.onclick = () => { if (before) before(); $('#modal').classList.add('hidden'); res(options[+b.dataset.i].value); }));
   });
 }
