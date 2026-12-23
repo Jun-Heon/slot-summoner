@@ -651,7 +651,7 @@ root.PIXELTEXT = { art };
   // ---------------- 강화소 (이번 도전 동안 유지되는 강화) ----------------
   // 가격 = cost * growth^(현재 단계)
   shop: {
-    slot:  { icon: '🚩', name: '군단 확장', desc: '출전 자리 +1',                             cost: 400, growth: 1.6,  max: 5 },
+    slot:  { icon: '🚩', name: '군단 확장', desc: '출전 자리 +1',                             cost: 200, growth: 1.6,  max: 5 },
     atk:   { icon: '⚔️', name: '공격 훈련', desc: '전체 공격력 +14%', per: 0.14,              cost: 200, growth: 1.09, max: 99 },
     hp:    { icon: '❤️', name: '체력 단련', desc: '전체 체력 +14%',   per: 0.14,              cost: 200, growth: 1.09, max: 99 },
     skill: { icon: '📖', name: '스킬 연구', desc: '스킬 위력 +14%, CC 시간 +6%', per: 0.14, perCc: 0.06, cost: 220, growth: 1.1, max: 99 },
@@ -3785,13 +3785,19 @@ function startBattle() {
     end(x) { finishBattle(x, st); },
   });
 }
+// 전투가 끝나고 준비 화면으로 돌아오면 슬롯머신이 보이게 스크롤 (위에 붙는 HUD 높이만큼 비움)
+function scrollToSlot() {
+  const m = $('#machine'), hud = $('#hud');
+  const y = m.getBoundingClientRect().top + window.scrollY - (hud ? hud.offsetHeight + 8 : 0);
+  window.scrollTo({ top: Math.max(0, y), behavior: 'auto' });
+}
 async function finishBattle(b, st) {
   A.music(null); A.sfx(b.over.win ? 'victory' : 'defeat');
   const mine = b.units.filter((u) => u.side === 0);
   const mvp = battleStats(b);
   if (S.tut) {                                    // 연습 전투: 보상과 생명은 없음
     await askChoice(b.over.win ? '🏆 연습 전투 승리!' : '연습 전투 끝', mvp, [{ label: '계속', value: 1, cls: 'primary' }]);
-    $('#battle').classList.add('hidden'); S.fought = true; S.busy = false; A.music('slot'); render(); return;
+    $('#battle').classList.add('hidden'); S.fought = true; S.busy = false; A.music('slot'); render(); scrollToSlot(); return;
   }
   if (b.over.win) {
     const R = D.score, pts = R.perStage + (st.boss ? R.bossBonus : 0) + Math.round((C.battleTimeLimit - b.time) * R.perSecondLeft);
@@ -3806,6 +3812,7 @@ async function finishBattle(b, st) {
     await askChoice(`🏆 STAGE ${st.n} 승리!${newBest ? ' <em class="cc-badge">최고 기록</em>' : ''}`, body, [{ label: done ? '👑 완주 기록 남기기' : st.boss ? '🏺 유물 고르기 ▶' : `STAGE ${S.stage}로 ▶`, value: 1, cls: 'primary' }]);
     $('#battle').classList.add('hidden');
     if (done) { S.busy = false; endRun(S.mode); return; }
+    scrollToSlot();
     // 여기까지는 저장하지 않으므로, 고르는 도중 새로고침하면 같은 전투와 같은 유물 후보가 다시 나옴
     if (st.boss) await pickRelic(st.n);
     const weak = mods(S.up).train && S.army.filter((u) => u.lv < C.maxLevel).sort((a, b) => a.lv - b.lv)[0];
@@ -3818,7 +3825,7 @@ async function finishBattle(b, st) {
       $('#battle').classList.add('hidden'); S.busy = false; endRun(S.stage - 1);
     } else {
       await askChoice('💀 패배', `<p>${b.over.reason ? b.over.reason + ' · ' : ''}남은 생명 ${S.lives}</p><p class="hint">패배하면 승리 보상이 없습니다. 지원금 ${E.retryGold}G로 다시 준비하세요.</p>${mvp}`, [{ label: '재도전', value: 1, cls: 'primary' }]);
-      $('#battle').classList.add('hidden'); S.busy = false; startStage();
+      $('#battle').classList.add('hidden'); S.busy = false; startStage(); scrollToSlot();
     }
   }
 }
