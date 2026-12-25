@@ -606,10 +606,13 @@ root.PIXELTEXT = { art };
 
   // ---------------- 모드 ----------------
   // 적 체력·공격력 배율 = start * grow^(스테이지-1). 낮을수록 쉬움. 랭킹은 모드별로 따로 집계
+  // ease: easeFrom 스테이지 이후 한 스테이지마다 배율에 ease 를 더 곱함 (후반 성장을 완만하게).
+  //   군단이 모두 Lv30이 된 뒤에도 슬롯·유물 운으로 쌓은 힘의 차이가 도달 스테이지 차이로 이어지게 함
+  //   (자동 플레이 150판 기준 0.948: 최저 39 · 중앙값 69 · 상위 10% 84 이상 · 완주 약 2%. 0.94면 대부분 완주, 0.96이면 다시 50 전후에서 막힘)
   modes: {
     20:  { name: '20스테이지 모드',  icon: '🌱', tag: '가볍게',    desc: '한 판이 짧고 적이 약합니다. 처음이라면 여기부터!', start: 1, grow: 1 },
     50:  { name: '50스테이지 모드',  icon: '⚔️', tag: '도전',      desc: '군단과 유물을 끝까지 키워 완주를 노립니다.',      start: 1, grow: 1.004 },
-    100: { name: '100스테이지 모드', icon: '👑', tag: '기록 경쟁', desc: '적이 훨씬 강합니다. 어디까지 버티는지 겨룹니다.',  start: 1.05, grow: 1.015 }
+    100: { name: '100스테이지 모드', icon: '👑', tag: '기록 경쟁', desc: '가장 긴 도전입니다. 슬롯과 유물 운에 따라 기록이 크게 갈립니다.',  start: 1.05, grow: 1.015, easeFrom: 30, ease: 0.948 }
   },
 
   // ---------------- 전역 설정 ----------------
@@ -725,7 +728,37 @@ root.PIXELTEXT = { art };
     dexAll:    { lv: 3, icon: '📚', name: '살아 있는 도감',   desc: '아군과 적 도감을 모두 채우기', goal: 28 },
     relicAll:  { lv: 3, icon: '🏛️', name: '유물 박물관',     desc: '유물 28종을 모두 한 번씩 얻어 보기', goal: 28 },
     boss100:   { lv: 3, icon: '☠️', name: '용사들의 악몽',   desc: '보스 100번 쓰러뜨리기', goal: 100 },
-    noShop:    { lv: 3, icon: '🧘', name: '맨손의 군주',     desc: '강화소를 한 번도 쓰지 않고 STAGE 40 돌파하기' }
+    noShop:    { lv: 3, icon: '🧘', name: '맨손의 군주',     desc: '강화소를 한 번도 쓰지 않고 STAGE 40 돌파하기' },
+    deep60:    { lv: 3, icon: '🌊', name: '달빛의 항해자',   desc: '100스테이지 모드에서 STAGE 60 돌파하기', goal: 60 },
+    deep70:    { lv: 3, icon: '❄️', name: '오로라의 정복자', desc: '100스테이지 모드에서 STAGE 70 돌파하기', goal: 70 },
+    deep80:    { lv: 3, icon: '🔥', name: '화산을 건넌 자',  desc: '100스테이지 모드에서 STAGE 80 돌파하기', goal: 80 },
+    deep90:    { lv: 3, icon: '☁️', name: '천공의 지배자',   desc: '100스테이지 모드에서 STAGE 90 돌파하기', goal: 90 },
+    clear100:  { lv: 3, icon: '👑', name: '전설을 넘은 자',  desc: '100스테이지 모드 완주하기' },
+    immortal:  { lv: 3, icon: '💖', name: '불멸의 군주',     desc: '100스테이지 모드에서 생명을 하나도 잃지 않고 STAGE 50 돌파하기' },
+    lastLife:  { lv: 3, icon: '🕯️', name: '마지막 불씨',     desc: '100스테이지 모드에서 생명 1개만 남은 채로 STAGE 70 돌파하기' },
+    retry3:    { lv: 3, icon: '🔁', name: '삼세판',           desc: '같은 스테이지에서 두 번 지고 세 번째 도전에서 이기기 (STAGE 30 이상)' },
+    blitz:     { lv: 3, icon: '⚡', name: '전광석화',         desc: 'STAGE 40 이상 보스전을 10초 안에 이기기' },
+    nailbiter: { lv: 3, icon: '⏳', name: '아슬아슬',         desc: '남은 시간 45초 이하로 전투 이기기 (STAGE 30 이상)' },
+    fortress:  { lv: 3, icon: '🏰', name: '철옹성',           desc: '한 명도 잃지 않고 보스전 이기기 (STAGE 50 이상)' },
+    clutch:    { lv: 3, icon: '💦', name: '구사일생',         desc: '아군이 한 명만 살아남은 채 전투 이기기 (STAGE 30 이상)' },
+    solo:      { lv: 3, icon: '🗡️', name: '일당백',           desc: '몬스터 한 명만 출전해서 전투 이기기 (STAGE 25 이상)' },
+    mono:      { lv: 3, icon: '🧬', name: '순혈 군단',       desc: '한 종류 몬스터 4명 이상으로만 출전해서 STAGE 40 이상 전투 이기기' },
+    noShop60:  { lv: 3, icon: '🙏', name: '맨손의 황제',     desc: '강화소를 한 번도 쓰지 않고 STAGE 60 돌파하기' },
+    trial:     { lv: 3, icon: '🌀', name: '시련 극복',       desc: '변수가 붙은 STAGE 60 이상 보스전 이기기' },
+    jackpot:   { lv: 3, icon: '🎰', name: '잭팟!',           desc: '9칸이 모두 같은 잭팟을 확정하기' },
+    mega2:     { lv: 3, icon: '🎇', name: '대박의 연속',     desc: '한 스테이지에서 메가 윈 두 번 확정하기' },
+    spin2000:  { lv: 3, icon: '🕹️', name: '레버의 신',       desc: '슬롯 2000번 돌리기', goal: 2000 },
+    boss300:   { lv: 3, icon: '💀', name: '용사 학살자',     desc: '보스 300번 쓰러뜨리기', goal: 300 },
+    masters:   { lv: 3, icon: '🎓', name: '거장들의 군단',   desc: '스킬을 마스터한 몬스터 5명을 동시에 보유하기', goal: 5 },
+    full30:    { lv: 3, icon: '🌠', name: '별들의 군단',     desc: 'Lv30 몬스터 10명을 동시에 보유하기', goal: 10 },
+    slots11:   { lv: 3, icon: '🏳️', name: '대군단',           desc: '한 도전에서 출전 자리 11칸 만들기', goal: 11 },
+    relic10:   { lv: 3, icon: '🗝️', name: '보물 사냥꾼',     desc: '한 도전에서 유물 10개 모으기', goal: 10 },
+    relic15:   { lv: 3, icon: '🏺', name: '전설의 고고학자', desc: '한 도전에서 유물 15개 모으기', goal: 15 },
+    shop50:    { lv: 3, icon: '⚒️', name: '강화 중독',       desc: '한 도전에서 강화소를 50번 쓰기', goal: 50 },
+    atk25:     { lv: 3, icon: '🗡️', name: '극한 단련',       desc: '한 도전에서 공격 훈련 25단계 찍기', goal: 25 },
+    gold5000:  { lv: 3, icon: '💰', name: '황금 산',         desc: '골드를 한 번에 5000 이상 모으기', goal: 5000 },
+    score100k: { lv: 3, icon: '🏆', name: '10만 점의 전설',  desc: '한 도전에서 점수 100,000점 넘기기', goal: 100000 },
+    allJobs:   { lv: 3, icon: '🎭', name: '만능 지휘관',     desc: '몬스터 5종의 직업 20개를 모두 한 번씩 골라 보기', goal: 20 }
   },
 
   // ---------------- 점수 ----------------
@@ -1194,7 +1227,7 @@ function getStage(seed, n, mode = 100) {
     }
   }
   return {
-    n, enemies, affix, biome, boss: isBoss(n), last: n >= mode, mul: M.start * Math.pow(M.grow, n - 1),
+    n, enemies, affix, biome, boss: isBoss(n), last: n >= mode, mul: M.start * Math.pow(M.grow, n - 1) * (M.ease && n > M.easeFrom ? Math.pow(M.ease, n - M.easeFrom) : 1),
     crowd: power / enemies.filter((e) => !D.heroes[e.id].boss).length,
     gold: E.stageGold + E.stageGoldPer * n,
     reward: Math.round((E.reward + E.rewardPer * n) * (isBoss(n) ? E.bossRewardMul : 1)),
@@ -3331,7 +3364,7 @@ function newRun(mode = 100, code = randCode()) {
 function startStage() {
   A.music('slot');
   const st = stageNow(), g = S.attempt ? E.retryGold : st.gold;
-  S.gold += g; S.spinCount = 0; S.nudges = maxNudges(S.up); S.pending = null;
+  S.gold += g; S.spinCount = 0; S.megaN = 0; S.nudges = maxNudges(S.up); S.pending = null;
   clearHighlights();
   $('#result-text').innerHTML = `<b>STAGE ${S.stage}</b> · ${st.biome.name} <span class="gold">+${g}G</span><br><span class="hint">${S.stage === 1 && !S.attempt ? '레버를 당겨 몬스터를 소환하세요.' : '골드를 소환에 쓸지, 강화에 쓸지 선택하세요.'}</span>`;
   render();
@@ -3633,7 +3666,8 @@ async function confirmResult() {
   if (!S || !S.pending || S.busy) return;
   const res = S.pending;
   S.pending = null; S.busy = true; render();
-  if (res.jackpot) S.jackpots++;
+  if (res.jackpot) { S.jackpots++; unlock('jackpot'); }
+  if (res.mul > 1 && (S.megaN = (S.megaN || 0) + 1) >= 2) unlock('mega2');
   const gains = { ...res.gains };
   if (gains.joker) {
     const lv = gains.joker; delete gains.joker;
@@ -3804,7 +3838,7 @@ async function finishBattle(b, st) {
     const gold = winGold(st, S.up), top = best(S.mode);
     S.gold += gold; S.score += pts;
     const done = S.stage >= S.mode, newBest = top > 0 && S.stage > top;
-    achWin(st, mine, done);
+    achWin(st, mine, done, b);
     S.attempt = 0;
     if (!done) S.stage++;
     S.spinCount = 0;
@@ -3922,21 +3956,44 @@ function unlock(id) {
 // 진행도가 있는 업적의 현재 값
 const achVal = () => {
   const h = Object.keys(dex.h).length, m = ach.max;
-  return { shop5: ach.shop, spin300: ach.spin, boss15: ach.boss, boss100: ach.boss, five: m.five, stage10: m.stage, stage30: m.stage, lv30: m.lv, relic5: m.relic, deep40: m.deep, deep50: m.deep, all30: m.all30, dex15: h, dexAll: h + Object.keys(dex.m).length, relicAll: Object.keys(ach.relics).length };
+  return { shop5: ach.shop, spin300: ach.spin, boss15: ach.boss, boss100: ach.boss, five: m.five, stage10: m.stage, stage30: m.stage, lv30: m.lv, relic5: m.relic, deep40: m.deep, deep50: m.deep, all30: m.all30, dex15: h, dexAll: h + Object.keys(dex.m).length, relicAll: Object.keys(ach.relics).length,
+    deep60: m.deep, deep70: m.deep, deep80: m.deep, deep90: m.deep, spin2000: ach.spin, boss300: ach.boss, masters: m.masters, full30: m.full30,
+    slots11: m.slots, relic10: m.relic, relic15: m.relic, shop50: m.runShop, atk25: m.atk, gold5000: m.gold, score100k: m.score, allJobs: Object.keys(dex.j).length };
 };
 function achCheck() {
   if (!S || S.tut) return;
   const kinds = (f) => new Set(S.army.filter(f).map((u) => u.type)).size;
   achMax('five', kinds(() => true)); achMax('all30', kinds((u) => u.lv >= C.maxLevel));
   achMax('lv', Math.max(0, ...S.army.map((u) => u.lv))); achMax('relic', S.up.relics.length);
+  achMax('masters', S.army.filter((u) => u.jobs.some((j) => u.jobs.filter((x) => x === j).length >= 5)).length);
+  achMax('full30', S.army.filter((u) => u.lv >= C.maxLevel).length); achMax('slots', maxSlots(S.up));
+  achMax('runShop', ['slot', 'atk', 'hp', 'skill', 'level'].reduce((t, k) => t + (S.up[k] || 0), 0)); achMax('atk', S.up.atk || 0);
+  achMax('gold', S.gold); achMax('score', S.score);
   Object.entries(achVal()).forEach(([id, v]) => { if ((v || 0) >= ACH[id].goal) unlock(id); });
 }
-function achWin(st, mine, done) {
+function achWin(st, mine, done, b) {
   unlock('win1'); achMax('stage', st.n); if (S.mode === 100) achMax('deep', st.n);
   if (st.boss) { ach.boss++; achSave(); if (st.n >= 10 && mine.every((u) => !u.dead)) unlock('perfect'); }
   if (st.n >= 40 && !Object.keys(D.shop).some((k) => S.up[k])) unlock('noShop');
   if (done && S.mode === 20) unlock('clear20');
   if (done && S.mode === 50) { unlock('clear50'); if (S.lives === C.lives) unlock('flawless'); }
+  const alive = mine.filter((u) => !u.dead).length, noShop = !Object.keys(D.shop).some((k) => S.up[k]);
+  if (S.mode === 100) {
+    if (done) unlock('clear100');
+    if (st.n >= 50 && S.lives === C.lives) unlock('immortal');
+    if (st.n >= 70 && S.lives === 1) unlock('lastLife');
+  }
+  if (st.n >= 30 && S.attempt >= 2) unlock('retry3');
+  if (st.n >= 30 && b.time >= C.battleTimeLimit - 45) unlock('nailbiter');
+  if (st.n >= 30 && alive === 1) unlock('clutch');
+  if (st.n >= 25 && mine.length === 1) unlock('solo');
+  if (st.n >= 40 && mine.length >= 4 && new Set(mine.map((u) => u.key)).size === 1) unlock('mono');
+  if (st.n >= 60 && noShop) unlock('noShop60');
+  if (st.boss) {
+    if (st.n >= 40 && b.time <= 10) unlock('blitz');
+    if (st.n >= 50 && alive === mine.length) unlock('fortress');
+    if (st.n >= 60 && st.affix) unlock('trial');
+  }
   achCheck();
 }
 const achCount = () => `${Object.keys(ACH).filter((k) => ach.at[k]).length}/${Object.keys(ACH).length}`;
@@ -4076,7 +4133,7 @@ function showRun(text) {
 }
 const help = () => askChoice('게임 방법', `<div class="help">
   <p><b>목표</b> 생명 ${C.lives}개로 고른 모드의 마지막 스테이지까지 가는 것입니다. 생명은 회복되지 않습니다.</p>
-  <p><b>모드</b> 20과 50은 완주에 도전하는 모드, 100은 적이 훨씬 강한 기록 경쟁 모드입니다. 랭킹은 모드마다 따로입니다.</p>
+  <p><b>모드</b> 20과 50은 완주에 도전하는 모드, 100은 슬롯과 유물 운에 따라 기록이 크게 갈리는 기록 경쟁 모드입니다. 랭킹은 모드마다 따로입니다.</p>
   <p><b>유물</b> 5스테이지마다 나오는 보스를 이기면 ${D.relicChoices}개 중 1개를 골라 이번 도전이 끝날 때까지 씁니다. 군단 위의 유물 줄을 누르면 효과를 볼 수 있습니다.</p>
   <p><b>소환</b> 같은 몬스터 3칸이 한 줄이면 +1레벨. ${D.joker.name}는 어떤 몬스터로도 취급됩니다.</p>
   <p><b>큰 당첨</b> ${C.megaWinLines}라인 이상이면 받는 레벨이 ${C.megaWinMul}배, 9칸이 모두 같으면 잭팟으로 +${C.jackpotLevels}레벨입니다.</p>
