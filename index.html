@@ -606,13 +606,15 @@ root.PIXELTEXT = { art };
 
   // ---------------- 모드 ----------------
   // 적 체력·공격력 배율 = start * grow^(스테이지-1). 낮을수록 쉬움. 랭킹은 모드별로 따로 집계
-  // ease: easeFrom 스테이지 이후 한 스테이지마다 배율에 ease 를 더 곱함 (후반 성장을 완만하게).
+  // ease: [[스테이지, r], ...] 그 스테이지를 넘은 뒤 다음 구간까지 한 스테이지마다 배율에 r 을 더 곱함 (후반 성장을 완만하게).
   //   군단이 모두 Lv30이 된 뒤에도 슬롯·유물 운으로 쌓은 힘의 차이가 도달 스테이지 차이로 이어지게 함
-  //   (자동 플레이 150판 기준 0.948: 최저 39 · 중앙값 69 · 상위 10% 84 이상 · 완주 약 2%. 0.94면 대부분 완주, 0.96이면 다시 50 전후에서 막힘)
+  //   100모드: 31~50은 0.974 로 천천히 → 50까지 모든 스테이지가 50모드의 같은 스테이지보다 같거나 어려움 (50은 50모드 마지막 보스와 같음)
+  //            51~60은 0.90 으로 빠르게 → 60부터는 2.8.0 과 거의 같은 난이도, 61~ 0.948
+  //   (자동 플레이 400판: 50 통과 약 16%. 통과한 판은 하위 25% 53 · 중앙값 74 · 상위 25% 83 · 완주 1/64)
   modes: {
     20:  { name: '20스테이지 모드',  icon: '🌱', tag: '가볍게',    desc: '한 판이 짧고 적이 약합니다. 처음이라면 여기부터!', start: 1, grow: 1 },
     50:  { name: '50스테이지 모드',  icon: '⚔️', tag: '도전',      desc: '군단과 유물을 끝까지 키워 완주를 노립니다.',      start: 1, grow: 1.004 },
-    100: { name: '100스테이지 모드', icon: '👑', tag: '기록 경쟁', desc: '가장 긴 도전입니다. 슬롯과 유물 운에 따라 기록이 크게 갈립니다.',  start: 1.05, grow: 1.015, easeFrom: 30, ease: 0.948 }
+    100: { name: '100스테이지 모드', icon: '👑', tag: '기록 경쟁', desc: '가장 긴 도전입니다. 50스테이지의 고비를 넘으면 운에 따라 기록이 크게 갈립니다.',  start: 1.05, grow: 1.015, ease: [[30, 0.974], [50, 0.90], [60, 0.948]] }
   },
 
   // ---------------- 전역 설정 ----------------
@@ -652,15 +654,16 @@ root.PIXELTEXT = { art };
   },
 
   // ---------------- 강화소 (이번 도전 동안 유지되는 강화) ----------------
-  // 가격 = cost * growth^(현재 단계)
+  // 가격 = cost * growth^(현재 단계). costs 가 있으면 단계별 가격표를 씀
   shop: {
-    slot:  { icon: '🚩', name: '군단 확장', desc: '출전 자리 +1',                             cost: 200, growth: 1.6,  max: 5 },
+    slot:  { icon: '🚩', name: '군단 확장', desc: '출전 자리 +1',                             cost: 200, growth: 1.6,  max: 10, costs: [200, 320, 510, 820, 1310, 1700, 2100, 2500, 3000, 3500] },
     atk:   { icon: '⚔️', name: '공격 훈련', desc: '전체 공격력 +14%', per: 0.14,              cost: 200, growth: 1.09, max: 99 },
     hp:    { icon: '❤️', name: '체력 단련', desc: '전체 체력 +14%',   per: 0.14,              cost: 200, growth: 1.09, max: 99 },
     skill: { icon: '📖', name: '스킬 연구', desc: '스킬 위력 +14%, CC 시간 +6%', per: 0.14, perCc: 0.06, cost: 220, growth: 1.1, max: 99 },
     level: { icon: '⭐', name: '집중 훈련', desc: '고른 캐릭터 Lv +1',                       cost: 400, growth: 1.15, max: 99 }
   },
   baseSlots: 5,               // 처음 출전 자리
+  slotCap: 15,                // 출전 자리 최대 (몬스터 5종 × 3명). 징집 깃발 유물을 더해도 넘지 않음
 
   // ---------------- 유물 (보스를 이길 때마다 3개 중 1개, 이번 도전 동안 유지, 중복 없음) ----------------
   // fx 의 숫자가 효과 크기. 설명(desc)도 함께 고칠 것
@@ -692,7 +695,7 @@ root.PIXELTEXT = { art };
     gear:    { icon: '⚙️', name: '매끈한 톱니',     desc: '스핀할 때마다 오르는 값 50G → 35G',           fx: { spinStep: 15 } },
     hand:    { icon: '🧤', name: '여분의 손',       desc: '스테이지마다 칸 이동 +1회',                   fx: { nudge: 1 } },
     clover:  { icon: '🎰', name: '행운의 네 줄',    desc: '4라인부터 보상 2배 (원래 5라인)',             fx: { megaLines: 1 } },
-    banner:  { icon: '🚩', name: '징집 깃발',       desc: '출전 자리 +1',                                fx: { slot: 1 } },
+    banner:  { icon: '🚩', name: '징집 깃발',       desc: '출전 자리 +1 (최대 15칸)',                     fx: { slot: 1 } },
     staff:   { icon: '🧙', name: '스승의 지팡이',   desc: '새 스테이지마다 가장 약한 아군 Lv +1',        fx: { train: 1 } }
   },
 
@@ -751,7 +754,7 @@ root.PIXELTEXT = { art };
     boss300:   { lv: 3, icon: '💀', name: '용사 학살자',     desc: '보스 300번 쓰러뜨리기', goal: 300 },
     masters:   { lv: 3, icon: '🎓', name: '거장들의 군단',   desc: '스킬을 마스터한 몬스터 5명을 동시에 보유하기', goal: 5 },
     full30:    { lv: 3, icon: '🌠', name: '별들의 군단',     desc: 'Lv30 몬스터 10명을 동시에 보유하기', goal: 10 },
-    slots11:   { lv: 3, icon: '🏳️', name: '대군단',           desc: '한 도전에서 출전 자리 11칸 만들기', goal: 11 },
+    slots11:   { lv: 3, icon: '🏳️', name: '대군단',           desc: '한 도전에서 출전 자리 15칸 만들기', goal: 15 },
     relic10:   { lv: 3, icon: '🗝️', name: '보물 사냥꾼',     desc: '한 도전에서 유물 10개 모으기', goal: 10 },
     relic15:   { lv: 3, icon: '🏺', name: '전설의 고고학자', desc: '한 도전에서 유물 15개 모으기', goal: 15 },
     shop50:    { lv: 3, icon: '⚒️', name: '강화 중독',       desc: '한 도전에서 강화소를 50번 쓰기', goal: 50 },
@@ -1188,6 +1191,11 @@ const stagePower = (stage) => stage.enemies.reduce((s, e) => s + enemyPower(e, s
 
 // ---------- 스테이지 ----------
 const isBoss = (n) => n % 5 === 0;
+// ease: [[스테이지, 배율], ...] 그 스테이지를 넘은 뒤 다음 구간까지 한 스테이지마다 배율을 곱함
+function easeMul(ease, n) {
+  let m = 1; (ease || []).forEach(([from, r], i) => { const to = i + 1 < ease.length ? ease[i + 1][0] : Infinity; m *= Math.pow(r, Math.max(0, Math.min(n, to) - from)); });
+  return m;
+}
 // mode: 20 | 50 | 100 (총 스테이지 수). 마지막 스테이지의 보스는 항상 전설의 용사
 function getStage(seed, n, mode = 100) {
   const rng = makeRng(hash(`${seed}|stage|${n}`));
@@ -1227,7 +1235,7 @@ function getStage(seed, n, mode = 100) {
     }
   }
   return {
-    n, enemies, affix, biome, boss: isBoss(n), last: n >= mode, mul: M.start * Math.pow(M.grow, n - 1) * (M.ease && n > M.easeFrom ? Math.pow(M.ease, n - M.easeFrom) : 1),
+    n, enemies, affix, biome, boss: isBoss(n), last: n >= mode, mul: M.start * Math.pow(M.grow, n - 1) * easeMul(M.ease, n),
     crowd: power / enemies.filter((e) => !D.heroes[e.id].boss).length,
     gold: E.stageGold + E.stageGoldPer * n,
     reward: Math.round((E.reward + E.rewardPer * n) * (isBoss(n) ? E.bossRewardMul : 1)),
@@ -1236,8 +1244,10 @@ function getStage(seed, n, mode = 100) {
 
 // ---------- 경제 ----------
 const spinCost = (spins, up) => { const M = mods(up), k = spins - M.freeSpin; return k < 0 ? 0 : E.spinBaseCost + (E.spinCostStep - M.spinStep) * k; };
-const upCost = (key, lv, up) => Math.round(D.shop[key].cost * Math.pow(D.shop[key].growth, lv) * (1 - mods(up).shop) / 10) * 10;
-const maxSlots = (up) => D.baseSlots + (up.slot || 0) + mods(up).slot;
+const upCost = (key, lv, up) => { const s = D.shop[key], base = s.costs ? s.costs[Math.min(lv, s.costs.length - 1)] : s.cost * Math.pow(s.growth, lv); return Math.round(base * (1 - mods(up).shop) / 10) * 10; };
+const maxSlots = (up) => Math.min(D.slotCap, D.baseSlots + (up.slot || 0) + mods(up).slot);
+// 강화를 더 살 수 없는지 (군단 확장은 자리가 최대면 끝)
+const shopMaxed = (key, up) => (up[key] || 0) >= D.shop[key].max || (key === 'slot' && maxSlots(up) >= D.slotCap);
 const maxNudges = (up) => C.nudgesPerStage + mods(up).nudge;
 const winGold = (stage, up) => Math.round(stage.reward * (1 + mods(up).reward));
 
@@ -1517,7 +1527,7 @@ class Battle {
 
 root.CORE = {
   hash, makeRng, rollSymbol, evaluateGrid, evoIndex, jobsOf, unitName, skillsOf, scaleSkill, unitStats, enemyStats,
-  mods, relicOffer, unitSkill, maxNudges, winGold, getStage, isBoss, spinCost, upCost, maxSlots, unitPower, armyPower, stagePower, enemyPower, Battle, W, GY0, GY1, K,
+  mods, relicOffer, unitSkill, maxNudges, winGold, getStage, isBoss, spinCost, upCost, maxSlots, shopMaxed, unitPower, armyPower, stagePower, enemyPower, Battle, W, GY0, GY1, K,
 };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
@@ -3311,7 +3321,7 @@ root.TUTOR = TUTOR;
 (() => {
 'use strict';
 const D = window.GAME_DATA, C = D.config, E = D.economy, K = window.CORE, SP = window.SPRITES, V = window.VIEW, A = window.AUDIO, CAB = window.CABINET, ON = window.ONLINE, TU = window.TUTOR;
-const { evoIndex, jobsOf, unitName, skillsOf, scaleSkill, unitStats, evaluateGrid, spinCost, upCost, maxSlots, maxNudges, mods, winGold, unitPower, armyPower, stagePower } = K;
+const { evoIndex, jobsOf, unitName, skillsOf, scaleSkill, unitStats, evaluateGrid, spinCost, upCost, maxSlots, shopMaxed, maxNudges, mods, winGold, unitPower, armyPower, stagePower } = K;
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -3402,7 +3412,7 @@ function render() {
 
   // 강화소
   $('#shop').innerHTML = Object.entries(D.shop).map(([k, s]) => {
-    const lv = S.up[k] || 0, max = lv >= s.max, c = upCost(k, lv, S.up);
+    const lv = S.up[k] || 0, max = shopMaxed(k, S.up), c = upCost(k, lv, S.up);
     return `<button data-shop="${k}" title="${s.desc}" ${S.busy || S.pending || max || S.gold < c || (k === 'level' && !S.army.some((u) => u.lv < C.maxLevel)) ? 'disabled' : ''}><img class="s-ic" src="${CAB.icons[k]}" alt=""><span class="s-nm">${s.name}</span><span class="s-ds">${s.desc}</span><span class="s-lv">${max ? 'MAX' : `Lv${lv}`}</span><span class="s-co">${max ? '완료' : fmt(c) + 'G'}</span></button>`;
   }).join('');
   renderRoster(); renderRelics();
@@ -3787,7 +3797,7 @@ async function buyLevel(cost) {
 }
 function buy(k) {
   const lv = S.up[k] || 0, c = upCost(k, lv, S.up);
-  if (S.busy || S.pending || S.gold < c || lv >= D.shop[k].max) return;
+  if (S.busy || S.pending || S.gold < c || shopMaxed(k, S.up)) return;
   if (k === 'level') { buyLevel(c); return; }
   S.gold -= c; S.up[k] = lv + 1; achAdd('shop'); A.sfx('buy'); render();
   const b = $(`[data-shop="${k}"]`).getBoundingClientRect();
@@ -4133,7 +4143,7 @@ function showRun(text) {
 }
 const help = () => askChoice('게임 방법', `<div class="help">
   <p><b>목표</b> 생명 ${C.lives}개로 고른 모드의 마지막 스테이지까지 가는 것입니다. 생명은 회복되지 않습니다.</p>
-  <p><b>모드</b> 20과 50은 완주에 도전하는 모드, 100은 슬롯과 유물 운에 따라 기록이 크게 갈리는 기록 경쟁 모드입니다. 랭킹은 모드마다 따로입니다.</p>
+  <p><b>모드</b> 20과 50은 완주에 도전하는 모드, 100은 50스테이지까지 50스테이지 모드만큼 어렵고, 그 고비를 넘으면 운에 따라 기록이 크게 갈리는 기록 경쟁 모드입니다. 랭킹은 모드마다 따로입니다.</p>
   <p><b>유물</b> 5스테이지마다 나오는 보스를 이기면 ${D.relicChoices}개 중 1개를 골라 이번 도전이 끝날 때까지 씁니다. 군단 위의 유물 줄을 누르면 효과를 볼 수 있습니다.</p>
   <p><b>소환</b> 같은 몬스터 3칸이 한 줄이면 +1레벨. ${D.joker.name}는 어떤 몬스터로도 취급됩니다.</p>
   <p><b>큰 당첨</b> ${C.megaWinLines}라인 이상이면 받는 레벨이 ${C.megaWinMul}배, 9칸이 모두 같으면 잭팟으로 +${C.jackpotLevels}레벨입니다.</p>
